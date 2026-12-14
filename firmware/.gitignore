@@ -1,0 +1,13 @@
+.pio/
+.vscode/
+build/
+.cache/
+.DS_Store
+*.o
+*.a
+*.elf
+*.bin
+*.map
+sdkconfig
+sdkconfig.old
+managed_components/
