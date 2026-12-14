@@ -1,0 +1,44 @@
+ROADMAP.md
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# PlatformIO
+.pio/
+.pioenvs/
+.piolibdeps/
+
+# Frontend
+node_modules/
+dist/
+build/
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# PlatformIO
+**/.pio/
+
+# Python
+**/__pycache__/
+**/.venv/
+**/venv/
+
+# ESP-IDF
+**/sdkconfig
+**/sdkconfig.old
+**/sdkconfig.esp32-s3
+**/sdkconfig.esp32-s3-devkitc-1
+
+# Environment variables
+.env
+.env.*
+!.env.example
