@@ -1,0 +1,7 @@
+# Только для локальной разработки: без авторизации, порты открыты лишь на 127.0.0.1
+rtmp: no
+hls: no
+srt: no
+webrtcAdditionalHosts: [127.0.0.1]
+paths:
+  all_others:
