@@ -1,4 +1,4 @@
-"""PetWatcher ingest: JPEG-кадры по WebSocket -> FFmpeg (H.264) -> MediaMTX (RTSP)."""
+"""PetWatcher ingest: JPEG frames over WebSocket → FFmpeg (H.264) → MediaMTX (RTSP)."""
 
 import asyncio
 import hmac
