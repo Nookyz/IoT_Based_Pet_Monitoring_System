@@ -4,4 +4,4 @@ namespace petwatcher::app {
 
 void run();
 
-}  // namespace petwatcher::app
+} // namespace petwatcher::app
