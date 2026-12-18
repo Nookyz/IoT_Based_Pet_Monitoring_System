@@ -2,7 +2,7 @@
 
 namespace petwatcher {
 
-const char* to_string(DeviceState state) noexcept {
+const char* toString(DeviceState state) noexcept {
   switch (state) {
   case DeviceState::Booting:
     return "booting";
