@@ -80,7 +80,7 @@ resolution before fixing a profile.
 - Write code in the C++11 subset. Do not change toolchain flags to enforce it.
 - Types in `PascalCase`, functions and variables in `camelCase`, constants `kName`,
   private members end with `_`.
-- `#pragma once` in headers. 2-space indent, lines up to 90 characters.
+- `#pragma once` in headers. 2-space indent, lines up to 160 characters.
 - Headers are `.hpp` in `include/<module>/`, sources are `.cpp` in `src/<module>/`.
 - One module per `.hpp`/`.cpp` pair (header-only interfaces and types are fine).
 - No magic pin numbers or thresholds: put them in `include/config/app_config.hpp`.
