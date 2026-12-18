@@ -1,7 +1,9 @@
 #pragma once
 
-namespace petwatcher::app {
+namespace petwatcher {
+namespace app {
 
 void run();
 
-} // namespace petwatcher::app
+} // namespace app
+} // namespace petwatcher
