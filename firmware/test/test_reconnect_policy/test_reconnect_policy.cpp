@@ -1,3 +1,4 @@
+#include <cstddef>
 #include <unity.h>
 
 #include "streaming/reconnect_policy.hpp"

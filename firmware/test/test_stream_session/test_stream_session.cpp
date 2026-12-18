@@ -79,13 +79,13 @@ void test_send_failure_disconnects_and_retries_after_one_second() {
 void test_connect_failures_back_off() {
   sender.connectResult = SendStatus::Timeout;
   StreamSession session(camera, sender);
-  session.step(0);      // Attempt 1, next in 1000 ms.
+  session.step(0); // Attempt 1, next in 1000 ms.
   session.step(999);
   TEST_ASSERT_EQUAL_INT(1, sender.connectCalls);
-  session.step(1000);   // Attempt 2, next in 2000 ms.
+  session.step(1000); // Attempt 2, next in 2000 ms.
   session.step(2999);
   TEST_ASSERT_EQUAL_INT(2, sender.connectCalls);
-  session.step(3000);   // Attempt 3, next in 4000 ms.
+  session.step(3000); // Attempt 3, next in 4000 ms.
   session.step(6999);
   TEST_ASSERT_EQUAL_INT(3, sender.connectCalls);
   session.step(7000);
@@ -96,11 +96,11 @@ void test_successful_connect_resets_backoff() {
   sender.connectResult = SendStatus::Timeout;
   StreamSession session(camera, sender);
   session.step(0);
-  session.step(1000);   // Two failures: the next delay would be 4000 ms.
+  session.step(1000); // Two failures: the next delay would be 4000 ms.
   sender.connectResult = SendStatus::Ok;
-  session.step(3000);   // Connects.
+  session.step(3000); // Connects.
   sender.sendResult = SendStatus::Error;
-  session.step(3010);   // Send fails: retry must be in 1000 ms, not 4000 ms.
+  session.step(3010); // Send fails: retry must be in 1000 ms, not 4000 ms.
   session.step(4010);
   TEST_ASSERT_TRUE(session.state() == SessionState::Connected);
 }
@@ -108,7 +108,7 @@ void test_successful_connect_resets_backoff() {
 void test_retry_timer_survives_clock_wraparound() {
   sender.connectResult = SendStatus::Timeout;
   StreamSession session(camera, sender);
-  session.step(0xFFFFFF00u);  // Retry due at 0xFFFFFF00 + 1000 = 0x2E8 after wrap.
+  session.step(0xFFFFFF00u); // Retry due at 0xFFFFFF00 + 1000 = 0x2E8 after wrap.
   session.step(0x2E7u);
   TEST_ASSERT_EQUAL_INT(1, sender.connectCalls);
   session.step(0x2E8u);
