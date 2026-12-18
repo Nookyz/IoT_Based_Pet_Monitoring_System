@@ -13,12 +13,12 @@ void run() {
   Logger::log(LogLevel::Info, "App", "PetWatcher firmware starting");
 
   DeviceStateMachine state;
-  state.transition_to(DeviceState::Initializing);
+  state.transitionTo(DeviceState::Initializing);
 
   camera::MockCamera camera;
   if (camera.initialize() != camera::CameraStatus::Ok) {
     Logger::log(LogLevel::Error, "Camera", "Camera initialization failed");
-    state.transition_to(DeviceState::Error);
+    state.transitionTo(DeviceState::Error);
     return;
   }
 
@@ -29,7 +29,7 @@ void run() {
   }
 
   camera.shutdown();
-  state.transition_to(DeviceState::ShuttingDown);
+  state.transitionTo(DeviceState::ShuttingDown);
   Logger::log(LogLevel::Info, "App", "Initialization smoke test complete");
 }
 

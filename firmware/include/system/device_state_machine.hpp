@@ -9,10 +9,11 @@ public:
   DeviceStateMachine() noexcept = default;
 
   DeviceState state() const noexcept { return state_; }
-  bool transition_to(DeviceState next) noexcept;
+  // Returns false and keeps the current state if the transition is not allowed.
+  bool transitionTo(DeviceState next) noexcept;
 
 private:
-  static bool is_valid_transition(DeviceState from, DeviceState to) noexcept;
+  static bool isValidTransition(DeviceState from, DeviceState to) noexcept;
   DeviceState state_{DeviceState::Booting};
 };
 

@@ -2,15 +2,15 @@
 
 namespace petwatcher {
 
-bool DeviceStateMachine::transition_to(DeviceState next) noexcept {
-  if (!is_valid_transition(state_, next)) {
+bool DeviceStateMachine::transitionTo(DeviceState next) noexcept {
+  if (!isValidTransition(state_, next)) {
     return false;
   }
   state_ = next;
   return true;
 }
 
-bool DeviceStateMachine::is_valid_transition(DeviceState from, DeviceState to) noexcept {
+bool DeviceStateMachine::isValidTransition(DeviceState from, DeviceState to) noexcept {
   if (to == DeviceState::ShuttingDown) {
     return from != DeviceState::ShuttingDown;
   }
