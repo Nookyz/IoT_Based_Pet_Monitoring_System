@@ -13,10 +13,11 @@ vision, event history and a web interface. It is one product in one monorepo.
 Update this section whenever the state changes.
 
 - Video pipeline (camera simulator -> ingest -> MediaMTX -> browser) works locally.
-- Firmware has a skeleton with a mock camera. **The board is not available yet**, so
-  nothing is verified on hardware.
+- Firmware: camera interface with mock, stream session with reconnect backoff,
+  device state machine. Host tests pass (22) and the ESP32-S3 build succeeds.
+  Not yet written: real OV5640 driver, real WebSocket sender, Wi-Fi, NVS.
+- Nothing is verified on hardware: the board is not available yet.
 - Backend, AI worker and frontend are not implemented.
-- Undecided: server hardware (GPU or not), detection model, frontend styling.
 
 ## 3. Architecture
 
