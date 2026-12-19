@@ -1,0 +1,72 @@
+# Local development stack. Ports are published on 127.0.0.1 only.
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: petwatcher
+      POSTGRES_DB: petwatcher
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U petwatcher -d petwatcher"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  backend:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql+psycopg://petwatcher:${POSTGRES_PASSWORD}@postgres:5432/petwatcher
+      ADMIN_TOKEN: ${ADMIN_TOKEN:?set ADMIN_TOKEN in .env}
+      INTERNAL_TOKEN: ${INTERNAL_TOKEN:?set INTERNAL_TOKEN in .env}
+      STREAM_PUBLIC_BASE: http://localhost:8889
+      RTSP_INTERNAL_BASE: rtsp://mediamtx:8554
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health')"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  mediamtx:
+    image: bluenviron/mediamtx:1.22.1
+    volumes:
+      - ./infrastructure/mediamtx/mediamtx.yml:/mediamtx.yml:ro
+    ports:
+      - "127.0.0.1:8889:8889"       # WebRTC page
+      - "127.0.0.1:8189:8189/udp"   # WebRTC media
+    restart: unless-stopped
+
+  ingest:
+    build: ./ingest
+    environment:
+      BACKEND_URL: http://backend:8000
+      INTERNAL_TOKEN: ${INTERNAL_TOKEN:?set INTERNAL_TOKEN in .env}
+    ports:
+      - "127.0.0.1:8765:8765"       # For a real board, publish on the LAN address instead
+    depends_on:
+      backend:
+        condition: service_healthy
+      mediamtx:
+        condition: service_started
+    restart: unless-stopped
+
+  camera-sim:
+    build: ./ingest
+    command: ["python", "tools/camera_sim.py"]
+    environment:
+      CAMERA_TOKEN: ${SIM_CAMERA_TOKEN:-}
+    depends_on:
+      - ingest
+    restart: unless-stopped
+    profiles: [sim]
+
+volumes:
+  pgdata:

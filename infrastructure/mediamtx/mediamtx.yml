@@ -1,4 +1,4 @@
-# Только для локальной разработки: без авторизации, порты открыты лишь на 127.0.0.1
+# Local development only: no authentication, ports are published on 127.0.0.1.
 rtmp: no
 hls: no
 srt: no

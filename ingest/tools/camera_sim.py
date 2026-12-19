@@ -1,4 +1,4 @@
-"""Имитатор ESP32: шлёт тестовую картинку по протоколу устройства."""
+"""ESP32 simulator: sends a test pattern using the device protocol."""
 
 import asyncio
 import os
@@ -6,12 +6,16 @@ import os
 from websockets.asyncio.client import connect
 
 URL = os.environ.get("INGEST_URL", "ws://ingest:8765/ws/device/sim-01")
-TOKEN = os.environ["DEVICE_TOKEN"]
+TOKEN = os.environ.get("CAMERA_TOKEN", "")
 FPS = int(os.environ.get("SIM_FPS", "15"))
 SIZE = os.environ.get("SIM_SIZE", "640x480")
 
 
 async def main() -> None:
+    if not TOKEN:
+        raise SystemExit(
+            "CAMERA_TOKEN is empty: register the camera and set SIM_CAMERA_TOKEN in .env"
+        )
     proc = await asyncio.create_subprocess_exec(
         "ffmpeg",
         "-hide_banner",
