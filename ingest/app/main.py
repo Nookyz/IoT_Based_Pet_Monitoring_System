@@ -1,23 +1,58 @@
-"""PetWatcher ingest: JPEG frames over WebSocket → FFmpeg (H.264) → MediaMTX (RTSP)."""
+"""PetWatcher ingest: JPEG frames over WebSocket -> FFmpeg (H.264) -> MediaMTX (RTSP).
+
+Camera tokens are verified by the Backend. Protocol: docs/architecture/device-protocol.md.
+"""
 
 import asyncio
-import hmac
+import json
 import logging
 import os
 import re
+import urllib.error
+import urllib.request
 
 from websockets.asyncio.server import ServerConnection, serve
 from websockets.exceptions import ConnectionClosed
 
-TOKEN = os.environ.get("DEVICE_TOKEN", "")
+BACKEND_URL = os.environ.get("BACKEND_URL", "").rstrip("/")
+INTERNAL_TOKEN = os.environ.get("INTERNAL_TOKEN", "")
 RTSP_URL = os.environ.get("RTSP_URL", "rtsp://mediamtx:8554")
 PORT = int(os.environ.get("INGEST_PORT", "8765"))
 FPS = int(os.environ.get("OUTPUT_FPS", "24"))
-IDLE_TIMEOUT = 10  # секунд без кадров
+IDLE_TIMEOUT = 10  # Seconds without frames before the connection is closed.
+AUTH_TIMEOUT = 3  # Seconds to wait for the Backend.
 PATH_RE = re.compile(r"^/ws/device/([a-z0-9_-]{1,32})$")
 
 log = logging.getLogger("ingest")
 active: dict[str, ServerConnection] = {}
+
+
+def verify_with_backend(camera_id: str, token: str) -> bool:
+    """Ask the Backend whether the token belongs to the camera. Fails closed on any error."""
+    request = urllib.request.Request(
+        f"{BACKEND_URL}/api/v1/internal/device-auth",
+        data=json.dumps({"camera_id": camera_id, "token": token}).encode(),
+        headers={
+            "Content-Type": "application/json",
+            "Authorization": f"Bearer {INTERNAL_TOKEN}",
+        },
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=AUTH_TIMEOUT) as response:
+            return response.status == 200
+    except urllib.error.HTTPError as error:
+        if error.code != 401:
+            log.warning("backend auth check failed with HTTP %s", error.code)
+        return False
+    except (urllib.error.URLError, TimeoutError, OSError) as error:
+        log.warning("backend auth check unavailable: %s", error)
+        return False
+
+
+def bearer_token(header: str) -> str:
+    scheme, _, value = header.partition(" ")
+    return value if scheme.lower() == "bearer" else ""
 
 
 def ffmpeg_cmd(camera_id: str) -> list[str]:
@@ -66,20 +101,23 @@ async def receive(ws: ServerConnection, queue: asyncio.Queue[bytes]) -> None:
         if not isinstance(frame, bytes) or not frame.startswith(b"\xff\xd8"):
             await ws.close(1003, "expected JPEG binary message")
             return
-        if queue.full():  # кодировщик не успевает: отбрасываем старый кадр
+        if queue.full():  # The encoder is too slow: drop the oldest frame.
             queue.get_nowait()
         queue.put_nowait(frame)
 
 
 async def handle(ws: ServerConnection) -> None:
     match = PATH_RE.match(ws.request.path)
-    auth = ws.request.headers.get("Authorization", "")
-    if not match or not hmac.compare_digest(auth.encode(), f"Bearer {TOKEN}".encode()):
+    token = bearer_token(ws.request.headers.get("Authorization", ""))
+    if not match or not token:
         await ws.close(1008, "unauthorized")
         return
     camera_id = match.group(1)
+    if not await asyncio.to_thread(verify_with_backend, camera_id, token):
+        await ws.close(1008, "unauthorized")
+        return
 
-    if old := active.get(camera_id):  # переподключение после обрыва Wi-Fi
+    if old := active.get(camera_id):  # Reconnect after a Wi-Fi drop.
         await old.close(1012, "replaced")
     active[camera_id] = ws
     log.info("camera %s connected", camera_id)
@@ -118,8 +156,8 @@ async def main() -> None:
     logging.basicConfig(
         level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s"
     )
-    if not TOKEN:
-        raise SystemExit("DEVICE_TOKEN is not set")
+    if not BACKEND_URL.startswith(("http://", "https://")) or not INTERNAL_TOKEN:
+        raise SystemExit("BACKEND_URL (http/https) and INTERNAL_TOKEN must be set")
     async with serve(handle, "0.0.0.0", PORT, max_size=1024 * 1024) as server:
         await server.serve_forever()
 
