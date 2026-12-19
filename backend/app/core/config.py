@@ -17,6 +17,8 @@ class Settings(BaseSettings):
     # Browser-facing base URL of MediaMTX WebRTC, and the in-network RTSP base URL.
     stream_public_base: str = "http://localhost:8889"
     rtsp_internal_base: str = "rtsp://mediamtx:8554"
+    # Directory for event snapshots. A Docker volume is mounted here in Compose.
+    snapshots_dir: str = "/data/snapshots"
     log_level: str = "INFO"
 
 
