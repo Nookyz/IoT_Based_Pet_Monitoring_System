@@ -12,12 +12,14 @@ vision, event history and a web interface. It is one product in one monorepo.
 
 Update this section whenever the state changes.
 
-- Video pipeline (camera simulator -> ingest -> MediaMTX -> browser) works locally.
+- Video pipeline (simulator -> ingest -> MediaMTX -> browser) works in Docker Compose.
+- Backend skeleton: camera registry, per-camera tokens, device auth for ingest,
+  PostgreSQL with Alembic migrations (tests pass, 20).
 - Firmware: camera interface with mock, stream session with reconnect backoff,
-  device state machine. Host tests pass (22) and the ESP32-S3 build succeeds.
-  Not yet written: real OV5640 driver, real WebSocket sender, Wi-Fi, NVS.
+  device state machine (host tests pass, ESP32-S3 build succeeds). Not written yet:
+  real OV5640 driver, real WebSocket sender, Wi-Fi, NVS.
 - Nothing is verified on hardware: the board is not available yet.
-- Backend, AI worker and frontend are not implemented.
+- AI worker and frontend are not implemented. Events API does not exist yet.
 
 ## 3. Architecture
 
