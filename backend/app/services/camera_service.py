@@ -1,9 +1,17 @@
-from sqlalchemy import select
+import logging
+import shutil
+from collections.abc import Callable
+from pathlib import Path
+
+from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core import security
 from app.models.camera import Camera
+from app.models.event import Event
+
+logger = logging.getLogger(__name__)
 
 # Compared against when the camera does not exist, so timing does not reveal valid ids.
 _DUMMY_HASH = security.hash_token("dummy")
@@ -35,12 +43,23 @@ def get_camera(db: Session, camera_id: str) -> Camera | None:
     return db.get(Camera, camera_id)
 
 
-def delete_camera(db: Session, camera_id: str) -> bool:
+def _log_cleanup_error(function: Callable[..., object], path: str, exc: BaseException) -> None:
+    logger.warning("Could not delete %s: %s", path, exc)
+
+
+def delete_camera(db: Session, camera_id: str, snapshots_dir: Path) -> bool:
+    """Delete a camera with its events and snapshots. Returns False if the camera does not exist."""
     camera = db.get(Camera, camera_id)
     if camera is None:
         return False
+    # Deleted explicitly: SQLite (used in tests) does not enforce ON DELETE CASCADE.
+    db.execute(delete(Event).where(Event.camera_id == camera_id))
     db.delete(camera)
     db.commit()
+    # After the commit, so a failure here leaves harmless orphan files and never events without files.
+    camera_dir = snapshots_dir / camera_id
+    if camera_dir.exists():
+        shutil.rmtree(camera_dir, onexc=_log_cleanup_error)
     return True
 
 

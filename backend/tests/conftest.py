@@ -8,6 +8,7 @@ os.environ.setdefault("STREAM_PUBLIC_BASE", "http://media.test:8889")
 os.environ.setdefault("RTSP_INTERNAL_BASE", "rtsp://mediamtx:8554")
 
 from collections.abc import Iterator  # noqa: E402
+from pathlib import Path  # noqa: E402
 
 import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
@@ -15,6 +16,7 @@ from sqlalchemy import create_engine  # noqa: E402
 from sqlalchemy.orm import sessionmaker  # noqa: E402
 from sqlalchemy.pool import StaticPool  # noqa: E402
 
+from app.core.config import Settings, get_settings  # noqa: E402
 from app.db.base import Base  # noqa: E402
 from app.db.session import get_db  # noqa: E402
 from app.main import app  # noqa: E402
@@ -24,7 +26,13 @@ INTERNAL = {"Authorization": f"Bearer {os.environ['INTERNAL_TOKEN']}"}
 
 
 @pytest.fixture
-def client() -> Iterator[TestClient]:
+def snapshots_dir(tmp_path: Path) -> Path:
+    # Not created here: the application creates it on the first snapshot.
+    return tmp_path / "snapshots"
+
+
+@pytest.fixture
+def client(snapshots_dir: Path) -> Iterator[TestClient]:
     engine = create_engine(
         "sqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False}
     )
@@ -38,7 +46,11 @@ def client() -> Iterator[TestClient]:
         finally:
             session.close()
 
+    def override_get_settings() -> Settings:
+        return get_settings().model_copy(update={"snapshots_dir": str(snapshots_dir)})
+
     app.dependency_overrides[get_db] = override_get_db
+    app.dependency_overrides[get_settings] = override_get_settings
     with TestClient(app) as test_client:
         yield test_client
     app.dependency_overrides.clear()

@@ -23,6 +23,9 @@ services:
       INTERNAL_TOKEN: ${INTERNAL_TOKEN:?set INTERNAL_TOKEN in .env}
       STREAM_PUBLIC_BASE: http://localhost:8889
       RTSP_INTERNAL_BASE: rtsp://mediamtx:8554
+      SNAPSHOTS_DIR: /data/snapshots
+    volumes:
+      - snapshots:/data/snapshots
     ports:
       - "127.0.0.1:8000:8000"
     depends_on:
@@ -78,3 +81,4 @@ services:
 
 volumes:
   pgdata:
+  snapshots:

@@ -7,10 +7,12 @@ Base path: `/api/v1`. Interactive reference while the server runs: `http://local
 | Role | Header | Used by | Notes |
 |---|---|---|---|
 | admin | `Authorization: Bearer <ADMIN_TOKEN>` | a human or the frontend | temporary until user accounts exist |
-| internal | `Authorization: Bearer <INTERNAL_TOKEN>` | ingest, later the AI worker | never given to devices or the browser |
+| internal | `Authorization: Bearer <INTERNAL_TOKEN>` | ingest, the AI worker | never given to devices or the browser |
 | camera | token returned at registration | the ESP32, checked by ingest | only a SHA-256 hash is stored |
 
 Errors use `{"detail": "..."}`. Missing or wrong tokens give `401`.
+
+Timestamps are UTC, ISO 8601 with a `Z` suffix (`2026-12-19T10:15:30Z`). A timestamp without a timezone is rejected with `422`.
 
 ## Endpoints
 
@@ -20,8 +22,12 @@ Errors use `{"detail": "..."}`. Missing or wrong tokens give `401`.
 | POST | `/cameras` | admin | `201`, camera with `token` (shown once). `409` if the id exists, `422` if invalid |
 | GET | `/cameras` | admin | list of cameras |
 | GET | `/cameras/{id}` | admin | one camera, `404` if missing |
-| DELETE | `/cameras/{id}` | admin | `204`, the camera token stops working |
+| DELETE | `/cameras/{id}` | admin | `204`, the camera token stops working, its events and snapshots are deleted |
 | POST | `/internal/device-auth` | internal | `200 {"camera_id": ...}` or `401` |
+| POST | `/internal/events` | internal | `201`, the created event. See [Events](#events) |
+| GET | `/events` | admin | page of events, newest first |
+| GET | `/events/{id}` | admin | one event, `404` if missing |
+| GET | `/events/{id}/snapshot` | admin | `image/jpeg`, `404` if the event or its snapshot is missing |
 
 Camera body: `{"id": "<[a-z0-9_-]{1,32}>", "name": "<1..100 chars>"}`.
 
@@ -41,6 +47,82 @@ Camera response:
 
 `rtsp_url` is only reachable inside the Docker network and is meant for the AI worker.
 
+## Events
+
+An event records that something was detected on a camera. The only type for now is `motion`. A new type is a contract
+change: this document, the Backend, the AI worker and the tests change together.
+
+Event response:
+
+```json
+{
+  "id": 42,
+  "camera_id": "sim-01",
+  "type": "motion",
+  "occurred_at": "2026-12-19T10:15:30Z",
+  "created_at": "2026-12-19T10:15:31Z",
+  "snapshot_url": "/api/v1/events/42/snapshot"
+}
+```
+
+- `id` is an integer assigned by the Backend.
+- `occurred_at` is when the AI worker saw the event, `created_at` is when the Backend stored it.
+- `snapshot_url` is a path on the same host, or `null` if the event has no snapshot.
+
+### Create an event (AI worker)
+
+`POST /internal/events`, `multipart/form-data`:
+
+| Field | Required | Notes |
+|---|---|---|
+| `camera_id` | yes | id of a registered camera |
+| `type` | yes | `motion` |
+| `occurred_at` | yes | timestamp with timezone |
+| `snapshot` | no | one JPEG file, up to 1 MiB |
+
+Results:
+
+| Status | When |
+|---|---|
+| `201` | the event is stored, body is the event response |
+| `401` | missing or wrong internal token |
+| `404` | `camera_id` is not registered |
+| `413` | the snapshot is larger than 1 MiB |
+| `422` | a field is missing or invalid, `type` is unknown, or the snapshot is not a JPEG (it must start with `FF D8 FF`) |
+
+The Backend does not deduplicate: creating the same event twice stores two events. The AI worker is responsible for
+not sending duplicates. If storing the snapshot or the database row fails, nothing is kept and the response is `500`.
+
+### List events
+
+`GET /events`, query parameters, all optional:
+
+| Parameter | Notes |
+|---|---|
+| `camera_id` | only events of this camera. An unknown id gives an empty list, not `404` |
+| `type` | only events of this type |
+| `since` | `occurred_at >= since` |
+| `until` | `occurred_at < until` |
+| `limit` | 1..100, default 50 |
+| `cursor` | opaque value from the previous page |
+
+Order: `occurred_at` descending, then `id` descending. Response:
+
+```json
+{
+  "items": [],
+  "next_cursor": null
+}
+```
+
+`next_cursor` is `null` on the last page. An invalid `since`, `until`, `limit`, `type` or `cursor` gives `422`.
+
+### Snapshots in the browser
+
+`GET /events/{id}/snapshot` requires the `Authorization` header, and an `<img src>` tag cannot send it. The frontend has
+to fetch the snapshot with the header, turn the response into a blob and show it through an object URL.
+
 ## Not implemented yet
 
-Events, camera status and telemetry, WebSocket updates, user accounts, token rotation.
+Camera status and telemetry, WebSocket updates, user accounts, token rotation, automatic deletion of old events
+(retention).
