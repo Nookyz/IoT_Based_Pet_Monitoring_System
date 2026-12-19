@@ -1,3 +1,4 @@
+from pathlib import Path as FilePath
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Response, status
@@ -59,7 +60,12 @@ def get_camera(camera_id: CameraIdPath, db: DbDep, settings: SettingsDep) -> Cam
 
 
 @router.delete("/{camera_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_camera(camera_id: CameraIdPath, db: DbDep) -> Response:
-    if not camera_service.delete_camera(db, camera_id):
+def delete_camera(
+    camera_id: CameraIdPath, db: DbDep, settings: SettingsDep
+) -> Response:
+    """Delete a camera together with its events and snapshots."""
+    if not camera_service.delete_camera(
+        db, camera_id, FilePath(settings.snapshots_dir)
+    ):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Camera not found")
     return Response(status_code=status.HTTP_204_NO_CONTENT)

@@ -3,7 +3,12 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import select
 from sqlalchemy.orm import Session
+
+from app.db.session import get_db
+from app.main import app
+from app.models.event import Event
 
 ADMIN = {"Authorization": f"Bearer {os.environ['ADMIN_TOKEN']}"}
 INTERNAL = {"Authorization": f"Bearer {os.environ['INTERNAL_TOKEN']}"}
@@ -14,7 +19,9 @@ JPEG = b"\xff\xd8\xff\xe0" + b"\x00" * 64 + b"\xff\xd9"
 
 
 def register_camera(client: TestClient, camera_id: str = "sim-01") -> None:
-    response = client.post("/api/v1/cameras", json={"id": camera_id, "name": "Simulator"}, headers=ADMIN)
+    response = client.post(
+        "/api/v1/cameras", json={"id": camera_id, "name": "Simulator"}, headers=ADMIN
+    )
     assert response.status_code == 201
 
 
@@ -30,8 +37,14 @@ def post_event(
     data = {"camera_id": camera_id, "type": event_type}
     if occurred_at is not None:
         data["occurred_at"] = occurred_at
-    files = {"snapshot": ("snapshot.jpg", snapshot, "image/jpeg")} if snapshot is not None else None
-    return client.post("/api/v1/internal/events", data=data, files=files, headers=headers)
+    files = (
+        {"snapshot": ("snapshot.jpg", snapshot, "image/jpeg")}
+        if snapshot is not None
+        else None
+    )
+    return client.post(
+        "/api/v1/internal/events", data=data, files=files, headers=headers
+    )
 
 
 def stored_files(snapshots_dir: Path) -> list[Path]:
@@ -53,7 +66,9 @@ def test_creates_event_without_snapshot(client: TestClient) -> None:
     assert body["snapshot_url"] is None
 
 
-def test_creates_event_with_snapshot_and_stores_the_file(client: TestClient, snapshots_dir: Path) -> None:
+def test_creates_event_with_snapshot_and_stores_the_file(
+    client: TestClient, snapshots_dir: Path
+) -> None:
     register_camera(client)
 
     response = post_event(client, snapshot=JPEG)
@@ -84,7 +99,9 @@ def test_requires_the_internal_token(client: TestClient, snapshots_dir: Path) ->
     assert stored_files(snapshots_dir) == []
 
 
-def test_unknown_camera_gives_404_and_stores_nothing(client: TestClient, snapshots_dir: Path) -> None:
+def test_unknown_camera_gives_404_and_stores_nothing(
+    client: TestClient, snapshots_dir: Path
+) -> None:
     response = post_event(client, camera_id="no-such-cam", snapshot=JPEG)
 
     assert response.status_code == 404
@@ -98,7 +115,9 @@ def test_accepts_snapshot_of_exactly_the_limit(client: TestClient) -> None:
     assert post_event(client, snapshot=payload).status_code == 201
 
 
-def test_rejects_snapshot_over_the_limit(client: TestClient, snapshots_dir: Path) -> None:
+def test_rejects_snapshot_over_the_limit(
+    client: TestClient, snapshots_dir: Path
+) -> None:
     register_camera(client)
     payload = b"\xff\xd8\xff" + b"\x00" * (MAX_SNAPSHOT_BYTES - 2)
 
@@ -106,7 +125,9 @@ def test_rejects_snapshot_over_the_limit(client: TestClient, snapshots_dir: Path
     assert stored_files(snapshots_dir) == []
 
 
-def test_rejects_snapshot_that_is_not_a_jpeg(client: TestClient, snapshots_dir: Path) -> None:
+def test_rejects_snapshot_that_is_not_a_jpeg(
+    client: TestClient, snapshots_dir: Path
+) -> None:
     register_camera(client)
 
     response = post_event(client, snapshot=b"\x89PNG\r\n\x1a\n" + b"\x00" * 32)
@@ -125,7 +146,9 @@ def test_rejects_snapshot_that_is_not_a_jpeg(client: TestClient, snapshots_dir: 
         {"camera_id": "Bad ID"},
     ],
 )
-def test_invalid_fields_are_rejected(client: TestClient, snapshots_dir: Path, overrides: dict) -> None:
+def test_invalid_fields_are_rejected(
+    client: TestClient, snapshots_dir: Path, overrides: dict
+) -> None:
     register_camera(client)
 
     response = post_event(client, snapshot=JPEG, **overrides)
@@ -147,3 +170,28 @@ def test_database_failure_removes_the_stored_snapshot(
     with pytest.raises(RuntimeError):
         post_event(client, snapshot=JPEG)
     assert stored_files(snapshots_dir) == []
+
+
+def event_camera_ids() -> list[str]:
+    """Read the camera ids of all stored events straight from the test database."""
+    session = next(app.dependency_overrides[get_db]())
+    try:
+        return list(session.scalars(select(Event.camera_id).order_by(Event.id)))
+    finally:
+        session.close()
+
+
+def test_deleting_a_camera_removes_its_events_and_snapshots(
+    client: TestClient, snapshots_dir: Path
+) -> None:
+    register_camera(client, "cam-a")
+    register_camera(client, "cam-b")
+    assert post_event(client, camera_id="cam-a", snapshot=JPEG).status_code == 201
+    assert post_event(client, camera_id="cam-a").status_code == 201
+    assert post_event(client, camera_id="cam-b", snapshot=JPEG).status_code == 201
+
+    assert client.delete("/api/v1/cameras/cam-a", headers=ADMIN).status_code == 204
+
+    assert event_camera_ids() == ["cam-b"]
+    assert not (snapshots_dir / "cam-a").exists()
+    assert [path.parent.name for path in stored_files(snapshots_dir)] == ["cam-b"]
