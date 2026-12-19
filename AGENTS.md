@@ -10,16 +10,20 @@ vision, event history and a web interface. It is one product in one monorepo.
 
 ## 2. Current state
 
-Update this section whenever the state changes.
+Update this section whenever the state changes. Always say what level a claim has:
+built, tested on the host, or verified on hardware.
 
 - Video pipeline (simulator -> ingest -> MediaMTX -> browser) works in Docker Compose.
-- Backend skeleton: camera registry, per-camera tokens, device auth for ingest,
-  PostgreSQL with Alembic migrations (tests pass, 20).
-- Firmware: camera interface with mock, stream session with reconnect backoff,
-  device state machine (host tests pass, ESP32-S3 build succeeds). Not written yet:
-  real OV5640 driver, real WebSocket sender, Wi-Fi, NVS.
+- Backend: camera registry, per-camera tokens, device auth for ingest, PostgreSQL with Alembic
+  migrations (20 tests). Events, camera status, users and WebSocket do not exist yet.
+- Frontend: React app, mobile first. Dashboard, Monitoring and Settings work; Pets, Notifications and
+  Analytics are marked placeholders (17 tests). Running the frontend container in the maintainer's Docker
+  is not confirmed yet.
+- Firmware: camera interface with mock, stream session with reconnect backoff, device state machine
+  (22 host tests pass, the ESP32-S3 build succeeds). Not written yet: OV5640 driver, WebSocket sender,
+  Wi-Fi, NVS, OTA.
 - Nothing is verified on hardware: the board is not available yet.
-- AI worker and frontend are not implemented. Events API does not exist yet.
+- AI worker is not implemented.
 
 ## 3. Architecture
 
@@ -28,19 +32,20 @@ ESP32-S3 --JPEG/WebSocket--> ingest --H.264/RTSP--> MediaMTX --WebRTC--> Fronten
    |                                                   |
    +--registration, commands--> Backend <--events-- AI worker <--RTSP--+
                                    |
-                               PostgreSQL ;  Backend --REST/WebSocket--> Frontend
+                               PostgreSQL ;  Backend --REST--> Frontend
 ```
 
-The registration/command channel, Backend, AI worker and Frontend are planned.
+Implemented: the video path, Backend (cameras, device auth) and Frontend.
+Planned: the registration/command channel, events, AI worker, WebSocket updates to the Frontend.
 
 | Component | Responsibility | Stack |
 |---|---|---|
 | `firmware/` | hardware, frame capture, sending | C++, ESP-IDF, FreeRTOS, PlatformIO |
 | `ingest/` | receive JPEG, encode, publish to MediaMTX | Python, websockets, FFmpeg |
-| `backend/` | business logic, devices, events, auth | FastAPI, Pydantic, SQLAlchemy, Alembic |
+| `backend/` | business logic, devices, events, auth | FastAPI, Pydantic, SQLAlchemy 2, Alembic, PostgreSQL 16 |
 | `ai-worker/` | motion and pet detection, event creation | Python, OpenCV |
-| `frontend/` | user interface | React, TypeScript, Vite |
-| `infrastructure/` | deployment | Docker Compose, MediaMTX, Nginx, PostgreSQL |
+| `frontend/` | user interface | React 19, TypeScript, Vite |
+| `infrastructure/` | deployment | Docker Compose, MediaMTX, Nginx (inside `frontend/`), PostgreSQL |
 
 Rules:
 
@@ -48,8 +53,8 @@ Rules:
 - Video, device control and events are separate channels.
 - Components interact only through documented contracts. Do not invent endpoints or
   message fields. A contract change updates docs, all sides and tests together.
-- Contracts live in `docs/architecture/`. The device video protocol is
-  `docs/architecture/device-protocol.md`.
+- Contracts live in `docs/architecture/` (device video protocol:
+  `docs/architecture/device-protocol.md`) and `docs/api/` (Backend REST API: `docs/api/backend-v1.md`).
 - No Redis, GStreamer or new services without a demonstrated need.
 - The detection model must be replaceable. Check its license before adding it
   (Ultralytics YOLO is AGPL-3.0 or commercial).
@@ -57,17 +62,20 @@ Rules:
 ## 4. Repository layout
 
 ```text
-ai-worker/  backend/  frontend/
+AGENTS.md  README.md  .env.example  docker-compose.yml  .clang-format  .editorconfig
+backend/{app,migrations,tests}
+frontend/{src,tests}
 ingest/{app,tools}
 infrastructure/mediamtx/
-docs/{architecture,hardware}
-firmware/include/{app,camera,common,config,system,utils}
-firmware/src/{app,camera,common,system,utils}, src/main.cpp
-firmware/test/test_native/
+docs/{api,architecture,development}
+firmware/include/{app,camera,common,config,streaming,system,utils}
+firmware/src/{app,camera,common,streaming,system,utils}, src/main.cpp
+firmware/test/{test_native,test_mock_camera,test_reconnect_policy,test_stream_session}
 ```
 
-Create directories only when the functionality is implemented. Inspect the existing
-tree before adding files; do not duplicate modules.
+`ai-worker/` and `docs/hardware/` do not exist yet. Create directories only when the
+functionality is implemented. Inspect the existing tree before adding files; do not
+duplicate modules.
 
 ## 5. Firmware
 
@@ -81,6 +89,7 @@ resolution before fixing a profile.
 
 - ESP-IDF only. No Arduino framework, libraries or APIs.
 - Write code in the C++11 subset. Do not change toolchain flags to enforce it.
+  Use nested `namespace a::b {` (C++17).
 - Types in `PascalCase`, functions and variables in `camelCase`, constants `kName`,
   private members end with `_`.
 - `#pragma once` in headers. 2-space indent, lines up to 160 characters.
@@ -91,10 +100,11 @@ resolution before fixing a profile.
 - No dynamic allocation in project code, no exceptions, RTTI or STL containers.
 - No `std::string`; use `char` buffers.
 - Use `const`/`constexpr` instead of `#define` for constants.
+- Comments are in English only.
 
 ### Design and reliability
 
-- `common/` and `system/` must not include ESP-IDF or hardware headers, so they stay
+- `common/`, `system/` and `streaming/` must not include ESP-IDF or hardware headers, so they stay
   testable on the host.
 - Keep camera, networking and application logic separate. `main.cpp` only starts up.
 - Keep the application loop responsive: no unbounded blocking calls.
@@ -107,22 +117,35 @@ resolution before fixing a profile.
 - Wi-Fi credentials and device tokens go to NVS, never into source files.
 - Plan the partition table for OTA updates.
 
+### Test pitfalls
+
+- `[env:native]` needs `test_build_src = yes`, otherwise code from `src/` is not built for tests.
+- PlatformIO's Unity has 64-bit checks disabled: compare `uint64_t` with `TEST_ASSERT_TRUE(a == b)`.
+
 ## 6. Server side and frontend
 
-- Python: PEP 8, type hints, pytest, Ruff when configured.
+- Python: PEP 8, type hints, pytest, Ruff (`line-length = 120`).
 - Backend: thin routes, logic in services, database access separate, `/api/v1/`.
 - AI worker: keep ingestion, preprocessing, detection, tracking and events in separate
   modules. Benchmark before claiming real-time performance.
-- Frontend: API calls in service modules; handle loading, error and empty states.
+- Frontend: TypeScript strict. All HTTP calls live in `src/services/api.ts`, the API address in
+  `src/services/config.ts`. Handle loading, error and empty states. No global state libraries.
+  Mobile first. Fonts come from npm, no CDN.
 
 ## 7. Security and configuration
 
 - Configuration comes from environment variables; keep `.env.example` current.
 - Never commit or log secrets and tokens.
 - Validate all external input.
-- The current setup is for local development only: no TLS, one shared device token,
-  no MediaMTX authentication. Fix this before any access from outside the LAN.
-- `docker-compose.video.yml` is temporary; merge it into `docker-compose.yml`.
+- Three kinds of tokens:
+  - camera token: per camera, only its SHA-256 hash is stored, shown once at registration;
+  - `ADMIN_TOKEN`: management access, temporary until users exist;
+  - `INTERNAL_TOKEN`: service-to-service calls, for example ingest -> `POST /api/v1/internal/device-auth`.
+- Ingest fails closed: if device auth is unavailable, the camera is rejected.
+- Nginx must keep `/api/v1/internal/` blocked.
+- The current setup is for local development only: no TLS, the admin token is kept in the browser's
+  localStorage, MediaMTX has no authentication (its ports are published on 127.0.0.1 only), stream URLs are built
+  from `STREAM_PUBLIC_BASE` (`localhost`). Fix this before any access from outside the LAN.
 
 ## 8. Working process
 
@@ -136,13 +159,23 @@ resolution before fixing a profile.
 
 ## 9. Commands
 
+Run from the repository root in PowerShell. Setup details: `docs/development/local-setup.md`
+and `docs/development/frontend.md`.
+
 ```powershell
-docker compose -f docker-compose.video.yml --profile sim up --build
-pio run -d firmware
-pio test -d firmware
+docker compose up -d --build postgres backend mediamtx ingest frontend
+docker compose --profile sim up -d --build camera-sim
+pio test -d firmware -e native
+pio run -d firmware -e esp32-s3
 ```
 
-Test video: http://localhost:8889/sim-01
+`camera-sim` needs `SIM_CAMERA_TOKEN` in `.env`: register the camera `sim-01` first.
+Backend checks (in `backend`): `pytest`, `ruff check .`.
+Frontend checks (in `frontend`): `npm test`, `npm run typecheck`, `npm run build`.
+
+- Frontend (Docker): http://localhost:8080, dev server: http://localhost:5173
+- Backend API docs: http://localhost:8000/docs
+- Test video: http://localhost:8889/sim-01
 
 ## 10. Git commits
 
