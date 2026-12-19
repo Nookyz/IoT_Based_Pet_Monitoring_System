@@ -1,3 +1,14 @@
 node_modules
 dist
 tests
+.git
+.gitignore
+.vscode
+.idea
+coverage
+.env
+.env.*
+npm-debug.log*
+Dockerfile*
+docker-compose*
+README.md
