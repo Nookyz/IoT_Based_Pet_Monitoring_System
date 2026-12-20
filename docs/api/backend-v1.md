@@ -24,6 +24,7 @@ Timestamps are UTC, ISO 8601 with a `Z` suffix (`2026-12-19T10:15:30Z`). A times
 | GET | `/cameras/{id}` | admin | one camera, `404` if missing |
 | DELETE | `/cameras/{id}` | admin | `204`, the camera token stops working, its events and snapshots are deleted |
 | POST | `/internal/device-auth` | internal | `200 {"camera_id": ...}` or `401` |
+| GET | `/internal/cameras` | internal | cameras for the AI worker, see below |
 | POST | `/internal/events` | internal | `201`, the created event. See [Events](#events) |
 | GET | `/events` | admin | page of events, newest first |
 | GET | `/events/{id}` | admin | one event, `404` if missing |
@@ -46,6 +47,13 @@ Camera response:
 ```
 
 `rtsp_url` is only reachable inside the Docker network and is meant for the AI worker.
+
+`GET /internal/cameras` is how the AI worker learns which streams to read. It returns a plain list, oldest camera
+first, with nothing but the id and the in-network RTSP address:
+
+```json
+[{"id": "sim-01", "rtsp_url": "rtsp://mediamtx:8554/sim-01"}]
+```
 
 ## Events
 
@@ -117,10 +125,14 @@ Order: `occurred_at` descending, then `id` descending. Response:
 
 `next_cursor` is `null` on the last page. An invalid `since`, `until`, `limit`, `type` or `cursor` gives `422`.
 
+In a query string `+` means a space, so a timezone offset such as `+02:00` has to be sent as `%2B02:00`.
+
 ### Snapshots in the browser
 
 `GET /events/{id}/snapshot` requires the `Authorization` header, and an `<img src>` tag cannot send it. The frontend has
 to fetch the snapshot with the header, turn the response into a blob and show it through an object URL.
+
+The snapshot response has `Cache-Control: private, max-age=86400`: a snapshot never changes.
 
 ## Not implemented yet
 

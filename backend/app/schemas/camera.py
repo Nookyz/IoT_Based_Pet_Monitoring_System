@@ -43,3 +43,10 @@ class DeviceAuthRequest(BaseModel):
 
 class DeviceAuthResponse(BaseModel):
     camera_id: str
+
+
+class InternalCameraRead(BaseModel):
+    """What the AI worker needs to know about a camera. No name and no token on purpose."""
+
+    id: str
+    rtsp_url: str

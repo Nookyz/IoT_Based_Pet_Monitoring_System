@@ -7,9 +7,15 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import SettingsDep, require_internal
 from app.db.session import get_db
-from app.schemas.camera import CAMERA_ID_PATTERN, DeviceAuthRequest, DeviceAuthResponse
+from app.schemas.camera import (
+    CAMERA_ID_PATTERN,
+    DeviceAuthRequest,
+    DeviceAuthResponse,
+    InternalCameraRead,
+)
 from app.schemas.event import EventRead, EventType
 from app.services import camera_service, event_service
+from app.services.stream_service import build_stream_info
 
 # For services inside the Docker network only. Do not publish through Nginx.
 router = APIRouter(
@@ -25,6 +31,19 @@ def device_auth(
     if not camera_service.verify_device_token(db, body.camera_id, body.token):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid camera credentials")
     return DeviceAuthResponse(camera_id=body.camera_id)
+
+
+@router.get("/cameras", response_model=list[InternalCameraRead])
+def list_cameras(
+    db: Annotated[Session, Depends(get_db)], settings: SettingsDep
+) -> list[InternalCameraRead]:
+    """Cameras the AI worker should watch: the id and the in-network RTSP address, nothing else."""
+    return [
+        InternalCameraRead(
+            id=camera.id, rtsp_url=build_stream_info(camera.id, settings).rtsp_url
+        )
+        for camera in camera_service.list_cameras(db)
+    ]
 
 
 @router.post("/events", response_model=EventRead, status_code=status.HTTP_201_CREATED)

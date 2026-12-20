@@ -1,4 +1,3 @@
-import os
 from pathlib import Path
 
 import pytest
@@ -9,46 +8,11 @@ from sqlalchemy.orm import Session
 from app.db.session import get_db
 from app.main import app
 from app.models.event import Event
-
-ADMIN = {"Authorization": f"Bearer {os.environ['ADMIN_TOKEN']}"}
-INTERNAL = {"Authorization": f"Bearer {os.environ['INTERNAL_TOKEN']}"}
+from tests.conftest import ADMIN
+from tests.helpers import JPEG, post_event, register_camera, stored_files
 
 # Deliberately not imported from the application: a change of the limit must break this test.
 MAX_SNAPSHOT_BYTES = 1024 * 1024
-JPEG = b"\xff\xd8\xff\xe0" + b"\x00" * 64 + b"\xff\xd9"
-
-
-def register_camera(client: TestClient, camera_id: str = "sim-01") -> None:
-    response = client.post(
-        "/api/v1/cameras", json={"id": camera_id, "name": "Simulator"}, headers=ADMIN
-    )
-    assert response.status_code == 201
-
-
-def post_event(
-    client: TestClient,
-    *,
-    camera_id: str = "sim-01",
-    event_type: str = "motion",
-    occurred_at: str | None = "2026-12-19T10:15:30Z",
-    snapshot: bytes | None = None,
-    headers: dict[str, str] = INTERNAL,
-):
-    data = {"camera_id": camera_id, "type": event_type}
-    if occurred_at is not None:
-        data["occurred_at"] = occurred_at
-    files = (
-        {"snapshot": ("snapshot.jpg", snapshot, "image/jpeg")}
-        if snapshot is not None
-        else None
-    )
-    return client.post(
-        "/api/v1/internal/events", data=data, files=files, headers=headers
-    )
-
-
-def stored_files(snapshots_dir: Path) -> list[Path]:
-    return list(snapshots_dir.rglob("*.jpg")) if snapshots_dir.exists() else []
 
 
 def test_creates_event_without_snapshot(client: TestClient) -> None:
