@@ -1,4 +1,4 @@
-"""Settings of the motion detector, read from environment variables."""
+"""Settings of the AI worker, read from environment variables."""
 
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -73,16 +73,73 @@ class DetectorConfig:
             blur_kernel=_read_int(env, "MOTION_BLUR_KERNEL", defaults.blur_kernel),
             alpha=_read_float(env, "MOTION_ALPHA", defaults.alpha),
             threshold=_read_int(env, "MOTION_THRESHOLD", defaults.threshold),
-            min_area_percent=_read_float(
-                env, "MOTION_MIN_AREA_PERCENT", defaults.min_area_percent
-            ),
-            max_area_percent=_read_float(
-                env, "MOTION_MAX_AREA_PERCENT", defaults.max_area_percent
-            ),
-            confirm_frames=_read_int(
-                env, "MOTION_CONFIRM_FRAMES", defaults.confirm_frames
-            ),
-            release_frames=_read_int(
-                env, "MOTION_RELEASE_FRAMES", defaults.release_frames
-            ),
+            min_area_percent=_read_float(env, "MOTION_MIN_AREA_PERCENT", defaults.min_area_percent),
+            max_area_percent=_read_float(env, "MOTION_MAX_AREA_PERCENT", defaults.max_area_percent),
+            confirm_frames=_read_int(env, "MOTION_CONFIRM_FRAMES", defaults.confirm_frames),
+            release_frames=_read_int(env, "MOTION_RELEASE_FRAMES", defaults.release_frames),
+        )
+
+
+_LOG_LEVELS = {"DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"}
+
+
+def _read_text(env: Mapping[str, str], name: str, default: str) -> str:
+    return env.get(name, "").strip() or default
+
+
+@dataclass(frozen=True)
+class WorkerConfig:
+    # Base URL of the Backend inside the Docker network, for example http://backend:8000.
+    backend_url: str
+    # The shared secret of internal services. Never log it.
+    internal_token: str
+    # Frames per second that are analysed. The rest of the stream is read and dropped.
+    process_fps: float = 5.0
+    # After an event, motion of the same camera creates no new event for this long. 0 turns the pause off.
+    event_cooldown_seconds: float = 30.0
+    # How often the camera list is fetched from the Backend.
+    camera_refresh_seconds: float = 60.0
+    # Opening a stream and waiting for a frame give up after this long.
+    stream_timeout_seconds: float = 10.0
+    # Reconnect delays double from the minimum to the maximum, like the reconnect rule of the device protocol.
+    reconnect_min_seconds: float = 1.0
+    reconnect_max_seconds: float = 30.0
+    log_level: str = "INFO"
+
+    def __post_init__(self) -> None:
+        if not self.backend_url.startswith(("http://", "https://")):
+            raise ConfigError("BACKEND_URL must start with http:// or https://")
+        if not self.internal_token:
+            raise ConfigError("INTERNAL_TOKEN must not be empty")
+        if not 0 < self.process_fps <= 30:
+            raise ConfigError("PROCESS_FPS must be above 0 and at most 30")
+        if self.event_cooldown_seconds < 0:
+            raise ConfigError("EVENT_COOLDOWN_SECONDS must not be negative")
+        if self.camera_refresh_seconds <= 0:
+            raise ConfigError("CAMERA_REFRESH_SECONDS must be above 0")
+        if self.stream_timeout_seconds <= 0:
+            raise ConfigError("STREAM_TIMEOUT_SECONDS must be above 0")
+        if not 0 < self.reconnect_min_seconds <= self.reconnect_max_seconds:
+            raise ConfigError("reconnect_min_seconds must be above 0 and not above reconnect_max_seconds")
+        if self.log_level not in _LOG_LEVELS:
+            raise ConfigError(f"LOG_LEVEL must be one of {', '.join(sorted(_LOG_LEVELS))}")
+
+    @classmethod
+    def from_env(cls, env: Mapping[str, str]) -> "WorkerConfig":
+        """Build the settings from environment variables. BACKEND_URL and INTERNAL_TOKEN are required."""
+        backend_url = _read_text(env, "BACKEND_URL", "").rstrip("/")
+        if not backend_url:
+            raise ConfigError("BACKEND_URL is required")
+        internal_token = _read_text(env, "INTERNAL_TOKEN", "")
+        if not internal_token:
+            raise ConfigError("INTERNAL_TOKEN is required")
+        defaults = cls(backend_url=backend_url, internal_token=internal_token)
+        return cls(
+            backend_url=backend_url,
+            internal_token=internal_token,
+            process_fps=_read_float(env, "PROCESS_FPS", defaults.process_fps),
+            event_cooldown_seconds=_read_float(env, "EVENT_COOLDOWN_SECONDS", defaults.event_cooldown_seconds),
+            camera_refresh_seconds=_read_float(env, "CAMERA_REFRESH_SECONDS", defaults.camera_refresh_seconds),
+            stream_timeout_seconds=_read_float(env, "STREAM_TIMEOUT_SECONDS", defaults.stream_timeout_seconds),
+            log_level=_read_text(env, "LOG_LEVEL", defaults.log_level).upper(),
         )
