@@ -14,11 +14,16 @@ Update this section whenever the state changes. Always say what level a claim ha
 built, tested on the host, or verified on hardware.
 
 - Video pipeline (simulator -> ingest -> MediaMTX -> browser) works in Docker Compose.
-- Backend: camera registry, per-camera tokens, device auth for ingest, PostgreSQL with Alembic
-  migrations (20 tests). Events, camera status, users and WebSocket do not exist yet.
-- Frontend: React app, mobile first. Dashboard, Monitoring and Settings work; Pets, Notifications and
-  Analytics are marked placeholders (17 tests). Running the frontend container in the maintainer's Docker
-  is not confirmed yet.
+- Backend: camera registry, per-camera tokens, device auth for ingest, events (the AI worker creates them
+  through an internal endpoint with an optional JPEG snapshot; admin endpoints list them with keyset
+  pagination, read one and download its snapshot), PostgreSQL with Alembic migrations (0002). Deleting a
+  camera deletes its events and snapshots. Tests run on the host with SQLite. Migration 0002, event creation,
+  snapshot storage, listing of one event, snapshot download and the cleanup on camera deletion were also
+  checked by hand in Docker with PostgreSQL; pagination and the time filters are tested on SQLite only.
+  Camera status, users, WebSocket and automatic deletion of old events do not exist yet.
+- Frontend: React app, mobile first, runs in Docker (confirmed by the maintainer). Dashboard, Monitoring and
+  Settings work; Pets, Notifications and Analytics are marked placeholders (17 tests). It does not show
+  events yet.
 - Firmware: camera interface with mock, stream session with reconnect backoff, device state machine
   (22 host tests pass, the ESP32-S3 build succeeds). Not written yet: OV5640 driver, WebSocket sender,
   Wi-Fi, NVS, OTA.
@@ -88,8 +93,9 @@ resolution before fixing a profile.
 ### Code style
 
 - ESP-IDF only. No Arduino framework, libraries or APIs.
-- Write code in the C++11 subset. Do not change toolchain flags to enforce it.
-  Use nested `namespace a::b {` (C++17).
+- Write code in the C++17 subset. Host tests build with `-std=c++17` (`[env:native]` in `firmware/platformio.ini`),
+  keep it in sync with this rule. Do not change toolchain flags for the board to enforce it.
+  Nested namespace definitions such as `namespace a::b {` are allowed.
 - Types in `PascalCase`, functions and variables in `camelCase`, constants `kName`,
   private members end with `_`.
 - `#pragma once` in headers. 2-space indent, lines up to 160 characters.
@@ -142,7 +148,10 @@ resolution before fixing a profile.
   - `ADMIN_TOKEN`: management access, temporary until users exist;
   - `INTERNAL_TOKEN`: service-to-service calls, for example ingest -> `POST /api/v1/internal/device-auth`.
 - Ingest fails closed: if device auth is unavailable, the camera is rejected.
-- Nginx must keep `/api/v1/internal/` blocked.
+- Nginx must keep `/api/v1/internal/` blocked. `POST /api/v1/internal/events` checks the 1 MiB snapshot
+  limit after the upload is received, so it must never be reachable from outside the Docker network.
+- Event snapshots are stored in the `snapshots` Docker volume (`SNAPSHOTS_DIR`, `/data/snapshots`) and
+  served only with the admin token. Nothing deletes old events or snapshots automatically yet.
 - The current setup is for local development only: no TLS, the admin token is kept in the browser's
   localStorage, MediaMTX has no authentication (its ports are published on 127.0.0.1 only), stream URLs are built
   from `STREAM_PUBLIC_BASE` (`localhost`). Fix this before any access from outside the LAN.
@@ -176,6 +185,13 @@ Frontend checks (in `frontend`): `npm test`, `npm run typecheck`, `npm run build
 - Frontend (Docker): http://localhost:8080, dev server: http://localhost:5173
 - Backend API docs: http://localhost:8000/docs
 - Test video: http://localhost:8889/sim-01
+
+Pitfalls:
+
+- Docker Compose prefers a variable already set in the shell over the same variable in `.env`. After editing
+  `.env`, open a new terminal and recreate the containers (`docker compose up -d --force-recreate <service>`).
+- Read a token from `.env` in PowerShell with `.Split('=', 2)[1]`, so a `=` inside the value is kept.
+- A shell variable such as `$admin` is empty in a new terminal window. Read it again before calling the API.
 
 ## 10. Git commits
 
