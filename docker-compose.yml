@@ -32,7 +32,13 @@ services:
       postgres:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health')"]
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health')",
+        ]
       interval: 10s
       timeout: 3s
       retries: 10
@@ -51,8 +57,8 @@ services:
     volumes:
       - ./infrastructure/mediamtx/mediamtx.yml:/mediamtx.yml:ro
     ports:
-      - "127.0.0.1:8889:8889"       # WebRTC page
-      - "127.0.0.1:8189:8189/udp"   # WebRTC media
+      - "127.0.0.1:8889:8889" # WebRTC page
+      - "127.0.0.1:8189:8189/udp" # WebRTC media
     restart: unless-stopped
 
   ingest:
@@ -61,7 +67,7 @@ services:
       BACKEND_URL: http://backend:8000
       INTERNAL_TOKEN: ${INTERNAL_TOKEN:?set INTERNAL_TOKEN in .env}
     ports:
-      - "127.0.0.1:8765:8765"       # For a real board, publish on the LAN address instead
+      - "127.0.0.1:8765:8765" # For a real board, publish on the LAN address instead
     depends_on:
       backend:
         condition: service_healthy
@@ -74,6 +80,7 @@ services:
     command: ["python", "tools/camera_sim.py"]
     environment:
       CAMERA_TOKEN: ${SIM_CAMERA_TOKEN:-}
+      SIM_PATTERN: ${SIM_PATTERN:-testsrc2}
     depends_on:
       - ingest
     restart: unless-stopped
