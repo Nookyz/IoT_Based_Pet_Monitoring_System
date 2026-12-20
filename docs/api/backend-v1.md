@@ -117,10 +117,14 @@ Order: `occurred_at` descending, then `id` descending. Response:
 
 `next_cursor` is `null` on the last page. An invalid `since`, `until`, `limit`, `type` or `cursor` gives `422`.
 
+In a query string `+` means a space, so a timezone offset such as `+02:00` has to be sent as `%2B02:00`.
+
 ### Snapshots in the browser
 
 `GET /events/{id}/snapshot` requires the `Authorization` header, and an `<img src>` tag cannot send it. The frontend has
 to fetch the snapshot with the header, turn the response into a blob and show it through an object URL.
+
+The snapshot response has `Cache-Control: private, max-age=86400`: a snapshot never changes.
 
 ## Not implemented yet
 
