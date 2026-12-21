@@ -21,8 +21,7 @@ void Logger::log(LogLevel level, const char* tag, const char* message) noexcept 
     break;
   }
 
-  std::printf("[%s] [%s] %s\n", levelName, tag != nullptr ? tag : "PetWatcher",
-              message != nullptr ? message : "");
+  std::printf("[%s] [%s] %s\n", levelName, tag != nullptr ? tag : "PetWatcher", message != nullptr ? message : "");
 }
 
 } // namespace petwatcher

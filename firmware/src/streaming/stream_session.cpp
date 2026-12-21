@@ -8,15 +8,12 @@ namespace streaming {
 namespace {
 
 // Wrap-safe "target has been reached" check for a 32-bit millisecond clock.
-bool timeReached(std::uint32_t nowMs, std::uint32_t targetMs) {
-  return static_cast<std::int32_t>(nowMs - targetMs) >= 0;
-}
+bool timeReached(std::uint32_t nowMs, std::uint32_t targetMs) { return static_cast<std::int32_t>(nowMs - targetMs) >= 0; }
 
 } // namespace
 
 StreamSession::StreamSession(camera::ICamera& camera, IFrameSender& sender)
-    : camera_(camera), sender_(sender),
-      policy_(config::kReconnectInitialDelayMs, config::kReconnectMaxDelayMs) {}
+    : camera_(camera), sender_(sender), policy_(config::kReconnectInitialDelayMs, config::kReconnectMaxDelayMs) {}
 
 void StreamSession::step(std::uint32_t nowMs) {
   if (state_ == SessionState::Disconnected) {
@@ -46,8 +43,7 @@ void StreamSession::captureAndSend(std::uint32_t nowMs) {
     return;
   }
 
-  const bool valid = frame.format == camera::PixelFormat::Jpeg && frame.size > 0 &&
-                     frame.size <= config::kMaxFrameBytes;
+  const bool valid = frame.format == camera::PixelFormat::Jpeg && frame.size > 0 && frame.size <= config::kMaxFrameBytes;
   if (!valid) {
     ++droppedFrames_;
     camera_.release(frame);

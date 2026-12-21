@@ -81,9 +81,8 @@ void test_error_is_terminal_except_for_shutdown() {
 }
 
 void test_shutdown_is_allowed_from_every_other_state() {
-  const DeviceState states[] = {DeviceState::Booting,    DeviceState::Initializing,
-                                DeviceState::Connecting, DeviceState::Online,
-                                DeviceState::Degraded,   DeviceState::Error};
+  const DeviceState states[] = {DeviceState::Booting, DeviceState::Initializing, DeviceState::Connecting,
+                                DeviceState::Online,  DeviceState::Degraded,     DeviceState::Error};
   for (std::size_t i = 0; i < sizeof(states) / sizeof(states[0]); ++i) {
     DeviceStateMachine machine;
     moveTo(machine, states[i]);

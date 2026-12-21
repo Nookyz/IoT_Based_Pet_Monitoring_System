@@ -4,8 +4,7 @@ namespace petwatcher {
 namespace streaming {
 
 ReconnectPolicy::ReconnectPolicy(std::uint32_t initialDelayMs, std::uint32_t maxDelayMs)
-    : initialDelayMs_(initialDelayMs == 0 ? 1 : initialDelayMs), maxDelayMs_(maxDelayMs),
-      currentDelayMs_(0) {
+    : initialDelayMs_(initialDelayMs == 0 ? 1 : initialDelayMs), maxDelayMs_(maxDelayMs), currentDelayMs_(0) {
   if (maxDelayMs_ < initialDelayMs_) {
     maxDelayMs_ = initialDelayMs_;
   }
