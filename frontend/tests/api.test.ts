@@ -20,19 +20,30 @@ describe("api client", () => {
   });
 
   it("turns an error response into an ApiError with the server detail", async () => {
-    mockFetch({ "GET /api/v1/cameras": () => json({ detail: "Invalid or missing token" }, 401) });
-    await expect(listCameras()).rejects.toMatchObject({ status: 401, message: "Invalid or missing token" });
+    mockFetch({
+      "GET /api/v1/cameras": () =>
+        json({ detail: "Invalid or missing token" }, 401),
+    });
+    await expect(listCameras()).rejects.toMatchObject({
+      status: 401,
+      message: "Invalid or missing token",
+    });
   });
 
   it("reports an unreachable server as status 0", async () => {
-    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("network down")));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockRejectedValue(new TypeError("network down")),
+    );
     const error = await listCameras().catch((caught: unknown) => caught);
     expect(error).toBeInstanceOf(ApiError);
     expect((error as ApiError).status).toBe(0);
   });
 
   it("handles 204 responses and encodes the camera id", async () => {
-    const calls = mockFetch({ "DELETE /api/v1/cameras/a%2Fb": () => new Response(null, { status: 204 }) });
+    const calls = mockFetch({
+      "DELETE /api/v1/cameras/a%2Fb": () => new Response(null, { status: 204 }),
+    });
     await expect(deleteCamera("a/b")).resolves.toBeUndefined();
     expect(calls[0].method).toBe("DELETE");
   });

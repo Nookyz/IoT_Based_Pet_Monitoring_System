@@ -12,8 +12,10 @@
   --danger: #d1495b;
   --danger-wash: #fbeced;
   --link: #1b64a8;
-  --font-display: "Bricolage Grotesque Variable", "Trebuchet MS", system-ui, sans-serif;
-  --font-body: "Figtree Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display:
+    "Bricolage Grotesque Variable", "Trebuchet MS", system-ui, sans-serif;
+  --font-body:
+    "Figtree Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
 *,

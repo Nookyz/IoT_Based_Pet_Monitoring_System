@@ -9,7 +9,10 @@ export function makeCamera(id: string, name: string): Camera {
     id,
     name,
     created_at: "2026-12-18T20:00:00Z",
-    stream: { webrtc_url: `http://localhost:8889/${id}`, rtsp_url: `rtsp://mediamtx:8554/${id}` },
+    stream: {
+      webrtc_url: `http://localhost:8889/${id}`,
+      rtsp_url: `rtsp://mediamtx:8554/${id}`,
+    },
   };
 }
 
@@ -27,7 +30,12 @@ export function mockFetch(routes: Record<string, () => Response>) {
     "fetch",
     vi.fn(async (url: string, init: RequestInit = {}) => {
       const method = init.method ?? "GET";
-      calls.push({ url, method, headers: new Headers(init.headers), body: (init.body as string) ?? null });
+      calls.push({
+        url,
+        method,
+        headers: new Headers(init.headers),
+        body: (init.body as string) ?? null,
+      });
       const handler = routes[`${method} ${url}`];
       return handler ? handler() : new Response("{}", { status: 404 });
     }),
@@ -36,7 +44,10 @@ export function mockFetch(routes: Record<string, () => Response>) {
 }
 
 export const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
 
 export function renderApp(path = "/") {
   return render(
