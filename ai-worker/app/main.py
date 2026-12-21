@@ -24,7 +24,10 @@ def main() -> int:
         print(f"Configuration error: {exc}", file=sys.stderr)
         return 2
 
-    logging.basicConfig(level=worker_config.log_level, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    logging.basicConfig(
+        level=worker_config.log_level,
+        format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+    )
     # httpx logs every request at INFO, which would repeat the camera list poll forever.
     logging.getLogger("httpx").setLevel(logging.WARNING)
 

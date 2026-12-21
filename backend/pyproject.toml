@@ -1,5 +1,5 @@
 [tool.ruff]
-line-length = 120
+line-length = 160
 target-version = "py312"
 
 [tool.ruff.lint]
@@ -7,3 +7,7 @@ select = ["E", "F", "I", "B", "UP"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.black]
+line-length = 160
+target-version = ["py310"]

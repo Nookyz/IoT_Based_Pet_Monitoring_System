@@ -17,7 +17,9 @@ class FakeClient:
         self.errors = list(errors or [])
         self.calls: list[tuple[str, datetime, bytes | None]] = []
 
-    def create_event(self, camera_id: str, occurred_at: datetime, snapshot: bytes | None) -> None:
+    def create_event(
+        self, camera_id: str, occurred_at: datetime, snapshot: bytes | None
+    ) -> None:
         self.calls.append((camera_id, occurred_at, snapshot))
         if self.errors:
             raise self.errors.pop(0)

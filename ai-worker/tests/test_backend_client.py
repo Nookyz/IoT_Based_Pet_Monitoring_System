@@ -13,7 +13,9 @@ JPEG = b"\xff\xd8\xff\xe0snapshot-bytes\xff\xd9"
 
 
 def make_client(handler) -> BackendClient:
-    return BackendClient("http://backend:8000", TOKEN, transport=httpx.MockTransport(handler))
+    return BackendClient(
+        "http://backend:8000", TOKEN, transport=httpx.MockTransport(handler)
+    )
 
 
 def test_cameras_are_listed_with_the_internal_token() -> None:
@@ -21,7 +23,9 @@ def test_cameras_are_listed_with_the_internal_token() -> None:
 
     def handler(request: httpx.Request) -> httpx.Response:
         seen.append(request)
-        return httpx.Response(200, json=[{"id": "cam-a", "rtsp_url": "rtsp://mediamtx:8554/cam-a"}])
+        return httpx.Response(
+            200, json=[{"id": "cam-a", "rtsp_url": "rtsp://mediamtx:8554/cam-a"}]
+        )
 
     cameras = make_client(handler).list_cameras()
 
@@ -62,7 +66,9 @@ def test_an_event_without_a_snapshot_is_sent_as_a_form() -> None:
     make_client(handler).create_event("cam-a", WHEN, None)
 
     request, body = seen[0]
-    assert request.headers["content-type"].startswith("application/x-www-form-urlencoded")
+    assert request.headers["content-type"].startswith(
+        "application/x-www-form-urlencoded"
+    )
     assert parse_qs(body.decode()) == {
         "camera_id": ["cam-a"],
         "type": ["motion"],
@@ -70,7 +76,10 @@ def test_an_event_without_a_snapshot_is_sent_as_a_form() -> None:
     }
 
 
-@pytest.mark.parametrize(("status", "retryable"), [(401, False), (404, False), (422, False), (500, True), (503, True)])
+@pytest.mark.parametrize(
+    ("status", "retryable"),
+    [(401, False), (404, False), (422, False), (500, True), (503, True)],
+)
 def test_an_error_status_becomes_a_backend_error(status: int, retryable: bool) -> None:
     client = make_client(lambda request: httpx.Response(status, json={"detail": "no"}))
 
@@ -94,13 +103,17 @@ def test_a_network_failure_is_retryable() -> None:
 
 def test_an_unexpected_body_becomes_a_backend_error() -> None:
     for payload in ({"not": "a list"}, [{"id": "cam-a"}], ["text"]):
-        client = make_client(lambda request, payload=payload: httpx.Response(200, json=payload))
+        client = make_client(
+            lambda request, payload=payload: httpx.Response(200, json=payload)
+        )
         with pytest.raises(BackendError):
             client.list_cameras()
 
 
 def test_the_token_never_appears_in_errors() -> None:
-    client = make_client(lambda request: httpx.Response(401, json={"detail": "bad token"}))
+    client = make_client(
+        lambda request: httpx.Response(401, json={"detail": "bad token"})
+    )
 
     with pytest.raises(BackendError) as error:
         client.list_cameras()

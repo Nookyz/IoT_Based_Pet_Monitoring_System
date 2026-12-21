@@ -48,20 +48,33 @@ class CameraProcessor:
         self._detector = MotionDetector(self._config)
 
     def handle(self, frame: np.ndarray, now: float, occurred_at: datetime) -> None:
-        result = self._detector.update(prepare(frame, self._config.width, self._config.blur_kernel))
+        result = self._detector.update(
+            prepare(frame, self._config.width, self._config.blur_kernel)
+        )
         if result.scene_changed:
             logger.info(
-                "Camera %s: the whole picture changed (%.0f%%), relearning", self._camera_id, result.changed_percent
+                "Camera %s: the whole picture changed (%.0f%%), relearning",
+                self._camera_id,
+                result.changed_percent,
             )
         if not result.started:
             return
         if not self._cooldown.allow(now):
-            logger.debug("Camera %s: motion during the cooldown, no event", self._camera_id)
+            logger.debug(
+                "Camera %s: motion during the cooldown, no event", self._camera_id
+            )
             return
         snapshot = encode_snapshot(frame)
         if snapshot is None:
-            logger.warning("Camera %s: no snapshot fits the size limit, sending the event without it", self._camera_id)
-        logger.info("Camera %s: motion (%.1f%% of the picture changed)", self._camera_id, result.changed_percent)
+            logger.warning(
+                "Camera %s: no snapshot fits the size limit, sending the event without it",
+                self._camera_id,
+            )
+        logger.info(
+            "Camera %s: motion (%.1f%% of the picture changed)",
+            self._camera_id,
+            result.changed_percent,
+        )
         self._submit(MotionEvent(self._camera_id, occurred_at, snapshot))
 
 
@@ -87,24 +100,34 @@ class CameraWorker(threading.Thread):
         self._wall_clock = wall_clock
         self._stop_event = threading.Event()
         cooldown = Cooldown(config.event_cooldown_seconds)
-        self._processor = CameraProcessor(camera.id, detector_config, cooldown, sender.submit)
+        self._processor = CameraProcessor(
+            camera.id, detector_config, cooldown, sender.submit
+        )
 
     def stop(self) -> None:
         """Ask the worker to finish. It may take up to the stream timeout if it is waiting for a frame."""
         self._stop_event.set()
 
     def run(self) -> None:
-        backoff = Backoff(self._config.reconnect_min_seconds, self._config.reconnect_max_seconds)
+        backoff = Backoff(
+            self._config.reconnect_min_seconds, self._config.reconnect_max_seconds
+        )
         # Only the first failure of a series is a warning, the retries after it would just repeat it.
         failing = False
         while not self._stop_event.is_set():
             try:
-                source = self._source_factory(self.camera.rtsp_url, self._config.stream_timeout_seconds)
+                source = self._source_factory(
+                    self.camera.rtsp_url, self._config.stream_timeout_seconds
+                )
             except SourceError as exc:
                 if failing:
                     logger.debug("Camera %s: still no stream (%s)", self.camera.id, exc)
                 else:
-                    logger.warning("Camera %s: no stream (%s), will keep trying", self.camera.id, exc)
+                    logger.warning(
+                        "Camera %s: no stream (%s), will keep trying",
+                        self.camera.id,
+                        exc,
+                    )
                     failing = True
                 self._stop_event.wait(backoff.next())
                 continue
@@ -139,5 +162,7 @@ class CameraWorker(threading.Thread):
             try:
                 self._processor.handle(frame, now, self._wall_clock())
             except Exception:
-                logger.exception("Camera %s: processing failed, reconnecting", self.camera.id)
+                logger.exception(
+                    "Camera %s: processing failed, reconnecting", self.camera.id
+                )
                 return

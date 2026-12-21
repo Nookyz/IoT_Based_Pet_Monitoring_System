@@ -73,10 +73,18 @@ class DetectorConfig:
             blur_kernel=_read_int(env, "MOTION_BLUR_KERNEL", defaults.blur_kernel),
             alpha=_read_float(env, "MOTION_ALPHA", defaults.alpha),
             threshold=_read_int(env, "MOTION_THRESHOLD", defaults.threshold),
-            min_area_percent=_read_float(env, "MOTION_MIN_AREA_PERCENT", defaults.min_area_percent),
-            max_area_percent=_read_float(env, "MOTION_MAX_AREA_PERCENT", defaults.max_area_percent),
-            confirm_frames=_read_int(env, "MOTION_CONFIRM_FRAMES", defaults.confirm_frames),
-            release_frames=_read_int(env, "MOTION_RELEASE_FRAMES", defaults.release_frames),
+            min_area_percent=_read_float(
+                env, "MOTION_MIN_AREA_PERCENT", defaults.min_area_percent
+            ),
+            max_area_percent=_read_float(
+                env, "MOTION_MAX_AREA_PERCENT", defaults.max_area_percent
+            ),
+            confirm_frames=_read_int(
+                env, "MOTION_CONFIRM_FRAMES", defaults.confirm_frames
+            ),
+            release_frames=_read_int(
+                env, "MOTION_RELEASE_FRAMES", defaults.release_frames
+            ),
         )
 
 
@@ -120,9 +128,13 @@ class WorkerConfig:
         if self.stream_timeout_seconds <= 0:
             raise ConfigError("STREAM_TIMEOUT_SECONDS must be above 0")
         if not 0 < self.reconnect_min_seconds <= self.reconnect_max_seconds:
-            raise ConfigError("reconnect_min_seconds must be above 0 and not above reconnect_max_seconds")
+            raise ConfigError(
+                "reconnect_min_seconds must be above 0 and not above reconnect_max_seconds"
+            )
         if self.log_level not in _LOG_LEVELS:
-            raise ConfigError(f"LOG_LEVEL must be one of {', '.join(sorted(_LOG_LEVELS))}")
+            raise ConfigError(
+                f"LOG_LEVEL must be one of {', '.join(sorted(_LOG_LEVELS))}"
+            )
 
     @classmethod
     def from_env(cls, env: Mapping[str, str]) -> "WorkerConfig":
@@ -138,8 +150,14 @@ class WorkerConfig:
             backend_url=backend_url,
             internal_token=internal_token,
             process_fps=_read_float(env, "PROCESS_FPS", defaults.process_fps),
-            event_cooldown_seconds=_read_float(env, "EVENT_COOLDOWN_SECONDS", defaults.event_cooldown_seconds),
-            camera_refresh_seconds=_read_float(env, "CAMERA_REFRESH_SECONDS", defaults.camera_refresh_seconds),
-            stream_timeout_seconds=_read_float(env, "STREAM_TIMEOUT_SECONDS", defaults.stream_timeout_seconds),
+            event_cooldown_seconds=_read_float(
+                env, "EVENT_COOLDOWN_SECONDS", defaults.event_cooldown_seconds
+            ),
+            camera_refresh_seconds=_read_float(
+                env, "CAMERA_REFRESH_SECONDS", defaults.camera_refresh_seconds
+            ),
+            stream_timeout_seconds=_read_float(
+                env, "STREAM_TIMEOUT_SECONDS", defaults.stream_timeout_seconds
+            ),
             log_level=_read_text(env, "LOG_LEVEL", defaults.log_level).upper(),
         )
