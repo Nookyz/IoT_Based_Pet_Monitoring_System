@@ -8,9 +8,7 @@ URL = "/api/v1/internal/cameras"
 
 
 @pytest.mark.parametrize("headers", [{}, ADMIN, {"Authorization": "Bearer wrong"}])
-def test_requires_the_internal_token(
-    client: TestClient, headers: dict[str, str]
-) -> None:
+def test_requires_the_internal_token(client: TestClient, headers: dict[str, str]) -> None:
     assert client.get(URL, headers=headers).status_code == 401
 
 
@@ -41,6 +39,4 @@ def test_deleted_camera_disappears_from_the_list(client: TestClient) -> None:
     register_camera(client, "cam-b")
     assert client.delete("/api/v1/cameras/cam-a", headers=ADMIN).status_code == 204
 
-    assert [camera["id"] for camera in client.get(URL, headers=INTERNAL).json()] == [
-        "cam-b"
-    ]
+    assert [camera["id"] for camera in client.get(URL, headers=INTERNAL).json()] == ["cam-b"]

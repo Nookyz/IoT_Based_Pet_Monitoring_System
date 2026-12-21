@@ -10,9 +10,7 @@ CameraId = Annotated[str, StringConstraints(pattern=CAMERA_ID_PATTERN)]
 
 class CameraCreate(BaseModel):
     id: CameraId
-    name: Annotated[
-        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)
-    ]
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
 
 
 class StreamInfo(BaseModel):
@@ -31,9 +29,7 @@ class CameraRead(BaseModel):
 
 class CameraRegistered(CameraRead):
     # Shown only once, in the response to registration. Only its hash is stored.
-    token: str = Field(
-        description="Device token. Store it now, it cannot be shown again."
-    )
+    token: str = Field(description="Device token. Store it now, it cannot be shown again.")
 
 
 class DeviceAuthRequest(BaseModel):

@@ -5,28 +5,14 @@ from tests.conftest import ADMIN
 
 
 def register(client: TestClient, camera_id: str = "cam-1", name: str = "Living room"):
-    return client.post(
-        "/api/v1/cameras", json={"id": camera_id, "name": name}, headers=ADMIN
-    )
+    return client.post("/api/v1/cameras", json={"id": camera_id, "name": name}, headers=ADMIN)
 
 
 def test_management_api_requires_admin_token(client: TestClient) -> None:
     assert client.get("/api/v1/cameras").status_code == 401
-    assert (
-        client.get(
-            "/api/v1/cameras", headers={"Authorization": "Bearer wrong"}
-        ).status_code
-        == 401
-    )
-    assert (
-        client.get(
-            "/api/v1/cameras", headers={"Authorization": "Basic abc"}
-        ).status_code
-        == 401
-    )
-    assert (
-        client.post("/api/v1/cameras", json={"id": "a", "name": "b"}).status_code == 401
-    )
+    assert client.get("/api/v1/cameras", headers={"Authorization": "Bearer wrong"}).status_code == 401
+    assert client.get("/api/v1/cameras", headers={"Authorization": "Basic abc"}).status_code == 401
+    assert client.post("/api/v1/cameras", json={"id": "a", "name": "b"}).status_code == 401
 
 
 def test_register_returns_token_and_stream_urls(client: TestClient) -> None:
@@ -78,6 +64,4 @@ def test_list_get_and_delete(client: TestClient) -> None:
 
     assert client.delete("/api/v1/cameras/cam-a", headers=ADMIN).status_code == 204
     assert client.delete("/api/v1/cameras/cam-a", headers=ADMIN).status_code == 404
-    assert [c["id"] for c in client.get("/api/v1/cameras", headers=ADMIN).json()] == [
-        "cam-b"
-    ]
+    assert [c["id"] for c in client.get("/api/v1/cameras", headers=ADMIN).json()] == ["cam-b"]

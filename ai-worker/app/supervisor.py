@@ -46,9 +46,7 @@ class Supervisor:
         try:
             cameras = {camera.id: camera for camera in self._client.list_cameras()}
         except BackendError as exc:
-            logger.warning(
-                "Could not get the camera list, keeping the current workers: %s", exc
-            )
+            logger.warning("Could not get the camera list, keeping the current workers: %s", exc)
             return
 
         self._retired = [worker for worker in self._retired if worker.is_alive()]

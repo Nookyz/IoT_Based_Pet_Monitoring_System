@@ -10,9 +10,7 @@ logger = logging.getLogger(__name__)
 
 
 class EventClient(Protocol):
-    def create_event(
-        self, camera_id: str, occurred_at: datetime, snapshot: bytes | None
-    ) -> None: ...
+    def create_event(self, camera_id: str, occurred_at: datetime, snapshot: bytes | None) -> None: ...
 
 
 class EventSender:
@@ -32,9 +30,7 @@ class EventSender:
         self._queue: queue.Queue[MotionEvent] = queue.Queue(maxsize=queue_size)
         self._stopping = threading.Event()
         # A daemon thread, so a Backend that hangs cannot keep the process from exiting.
-        self._thread = threading.Thread(
-            target=self._run, name="event-sender", daemon=True
-        )
+        self._thread = threading.Thread(target=self._run, name="event-sender", daemon=True)
 
     def start(self) -> None:
         self._thread.start()
@@ -48,9 +44,7 @@ class EventSender:
         try:
             self._queue.put_nowait(event)
         except queue.Full:
-            logger.warning(
-                "Event queue is full, dropping an event of camera %s", event.camera_id
-            )
+            logger.warning("Event queue is full, dropping an event of camera %s", event.camera_id)
             return False
         return True
 
@@ -68,14 +62,10 @@ class EventSender:
         attempts = 1 + self._retries
         for attempt in range(1, attempts + 1):
             try:
-                self._client.create_event(
-                    event.camera_id, event.occurred_at, event.snapshot
-                )
+                self._client.create_event(event.camera_id, event.occurred_at, event.snapshot)
             except BackendError as exc:
                 if not exc.retryable or attempt == attempts:
-                    logger.error(
-                        "Dropped an event of camera %s: %s", event.camera_id, exc
-                    )
+                    logger.error("Dropped an event of camera %s: %s", event.camera_id, exc)
                     return
                 logger.warning(
                     "Sending an event of camera %s failed (%s), retrying",

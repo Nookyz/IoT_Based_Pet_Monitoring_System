@@ -72,9 +72,7 @@ class FakeSender:
 class Connections:
     """Hands out one scripted connection per open. An entry can be a list of frames or an error."""
 
-    def __init__(
-        self, clock: FakeClock, *script: list[np.ndarray] | SourceError
-    ) -> None:
+    def __init__(self, clock: FakeClock, *script: list[np.ndarray] | SourceError) -> None:
         self.clock = clock
         self.script = list(script)
         self.sources: list[FakeSource] = []
@@ -95,11 +93,7 @@ class Connections:
         return source
 
 
-def run_worker(
-    *script: list[np.ndarray] | SourceError,
-    cooldown: float = 30.0,
-    sender: FakeSender | None = None
-):
+def run_worker(*script: list[np.ndarray] | SourceError, cooldown: float = 30.0, sender: FakeSender | None = None):
     clock = FakeClock()
     connections = Connections(clock, *script)
     sender = sender or FakeSender()
@@ -162,18 +156,14 @@ def test_a_lost_stream_is_reopened() -> None:
 
 
 def test_a_missing_stream_is_retried_until_it_appears() -> None:
-    sender, connections = run_worker(
-        SourceError("not found"), SourceError("not found"), with_motion()
-    )
+    sender, connections = run_worker(SourceError("not found"), SourceError("not found"), with_motion())
 
     assert connections.opened == 4
     assert len(sender.events) == 1
 
 
 def test_a_failure_while_processing_reconnects_instead_of_stopping() -> None:
-    sender, connections = run_worker(
-        with_motion(), with_motion(), cooldown=0, sender=FakeSender(failures=1)
-    )
+    sender, connections = run_worker(with_motion(), with_motion(), cooldown=0, sender=FakeSender(failures=1))
 
     assert connections.opened == 3
     assert len(sender.events) == 1
@@ -212,7 +202,4 @@ def test_frames_between_analysis_moments_are_dropped() -> None:
 
     frames_read = len(with_motion())
     assert len(analysed) < frames_read / 3
-    assert all(
-        later - earlier >= 1.0
-        for earlier, later in zip(analysed, analysed[1:], strict=False)
-    )
+    assert all(later - earlier >= 1.0 for earlier, later in zip(analysed, analysed[1:], strict=False))

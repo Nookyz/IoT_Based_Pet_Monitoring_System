@@ -16,9 +16,7 @@ from app.schemas.camera import (
 from app.services import camera_service
 from app.services.stream_service import build_stream_info
 
-router = APIRouter(
-    prefix="/cameras", tags=["cameras"], dependencies=[Depends(require_admin)]
-)
+router = APIRouter(prefix="/cameras", tags=["cameras"], dependencies=[Depends(require_admin)])
 
 DbDep = Annotated[Session, Depends(get_db)]
 CameraIdPath = Annotated[str, Path(pattern=CAMERA_ID_PATTERN)]
@@ -34,15 +32,11 @@ def _to_read(camera: Camera, settings: SettingsDep) -> CameraRead:
 
 
 @router.post("", status_code=status.HTTP_201_CREATED, response_model=CameraRegistered)
-def register_camera(
-    body: CameraCreate, db: DbDep, settings: SettingsDep
-) -> CameraRegistered:
+def register_camera(body: CameraCreate, db: DbDep, settings: SettingsDep) -> CameraRegistered:
     try:
         camera, token = camera_service.create_camera(db, body.id, body.name)
     except camera_service.CameraExistsError:
-        raise HTTPException(
-            status.HTTP_409_CONFLICT, "Camera id already exists"
-        ) from None
+        raise HTTPException(status.HTTP_409_CONFLICT, "Camera id already exists") from None
     return CameraRegistered(**_to_read(camera, settings).model_dump(), token=token)
 
 
@@ -60,12 +54,8 @@ def get_camera(camera_id: CameraIdPath, db: DbDep, settings: SettingsDep) -> Cam
 
 
 @router.delete("/{camera_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_camera(
-    camera_id: CameraIdPath, db: DbDep, settings: SettingsDep
-) -> Response:
+def delete_camera(camera_id: CameraIdPath, db: DbDep, settings: SettingsDep) -> Response:
     """Delete a camera together with its events and snapshots."""
-    if not camera_service.delete_camera(
-        db, camera_id, FilePath(settings.snapshots_dir)
-    ):
+    if not camera_service.delete_camera(db, camera_id, FilePath(settings.snapshots_dir)):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Camera not found")
     return Response(status_code=status.HTTP_204_NO_CONTENT)

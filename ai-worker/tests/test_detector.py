@@ -8,9 +8,7 @@ BACKGROUND = 64
 BOX = 200
 
 
-def scene(
-    box_x: int | None = None, box_size: int = 30, value: int = BACKGROUND
-) -> np.ndarray:
+def scene(box_x: int | None = None, box_size: int = 30, value: int = BACKGROUND) -> np.ndarray:
     image = np.full((HEIGHT, WIDTH), value, dtype=np.uint8)
     if box_x is not None:
         image[30 : 30 + box_size, box_x : box_x + box_size] = BOX
@@ -25,9 +23,7 @@ def learn(detector: MotionDetector, frames: int = 5) -> None:
 def test_the_first_frame_only_learns_the_background() -> None:
     result = MotionDetector(DetectorConfig()).update(scene())
 
-    assert result == MotionResult(
-        changed_percent=0.0, active=False, started=False, scene_changed=False
-    )
+    assert result == MotionResult(changed_percent=0.0, active=False, started=False, scene_changed=False)
 
 
 def test_a_still_scene_with_noise_gives_no_motion() -> None:
@@ -133,6 +129,4 @@ def test_a_change_of_the_image_size_starts_over() -> None:
 
     result = detector.update(np.full((45, 80), BACKGROUND, dtype=np.uint8))
 
-    assert result == MotionResult(
-        changed_percent=0.0, active=False, started=False, scene_changed=False
-    )
+    assert result == MotionResult(changed_percent=0.0, active=False, started=False, scene_changed=False)

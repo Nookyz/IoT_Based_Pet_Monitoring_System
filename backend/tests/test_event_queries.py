@@ -13,9 +13,7 @@ def get_events(client: TestClient, **params: str | int) -> Response:
 
 
 def newest_first(events: list[dict]) -> list[dict]:
-    return sorted(
-        events, key=lambda event: (event["occurred_at"], event["id"]), reverse=True
-    )
+    return sorted(events, key=lambda event: (event["occurred_at"], event["id"]), reverse=True)
 
 
 @pytest.fixture
@@ -38,17 +36,13 @@ def seeded(client: TestClient) -> list[dict]:
     return events
 
 
-@pytest.mark.parametrize(
-    "path", ["/api/v1/events", "/api/v1/events/1", "/api/v1/events/1/snapshot"]
-)
+@pytest.mark.parametrize("path", ["/api/v1/events", "/api/v1/events/1", "/api/v1/events/1/snapshot"])
 def test_reading_events_requires_the_admin_token(client: TestClient, path: str) -> None:
     assert client.get(path).status_code == 401
     assert client.get(path, headers=INTERNAL).status_code == 401
 
 
-def test_list_is_newest_first_with_id_as_tie_break(
-    client: TestClient, seeded: list[dict]
-) -> None:
+def test_list_is_newest_first_with_id_as_tie_break(client: TestClient, seeded: list[dict]) -> None:
     response = get_events(client)
 
     assert response.status_code == 200
@@ -59,9 +53,7 @@ def test_list_is_newest_first_with_id_as_tie_break(
 
 def test_list_filters_by_camera(client: TestClient, seeded: list[dict]) -> None:
     items = get_events(client, camera_id="cam-a").json()["items"]
-    assert items == newest_first(
-        [event for event in seeded if event["camera_id"] == "cam-a"]
-    )
+    assert items == newest_first([event for event in seeded if event["camera_id"] == "cam-a"])
 
     empty = get_events(client, camera_id="no-such-cam").json()
     assert empty == {"items": [], "next_cursor": None}
@@ -72,21 +64,15 @@ def test_list_filters_by_type(client: TestClient, seeded: list[dict]) -> None:
     assert get_events(client, type="pet").status_code == 422
 
 
-def test_since_is_inclusive_and_until_is_exclusive(
-    client: TestClient, seeded: list[dict]
-) -> None:
+def test_since_is_inclusive_and_until_is_exclusive(client: TestClient, seeded: list[dict]) -> None:
     since = "2026-12-19T10:05:00Z"
     until = "2026-12-19T10:10:00Z"
 
     from_since = get_events(client, since=since).json()["items"]
-    assert from_since == newest_first(
-        [event for event in seeded if event["occurred_at"] >= since]
-    )
+    assert from_since == newest_first([event for event in seeded if event["occurred_at"] >= since])
 
     before_until = get_events(client, until=until).json()["items"]
-    assert before_until == newest_first(
-        [event for event in seeded if event["occurred_at"] < until]
-    )
+    assert before_until == newest_first([event for event in seeded if event["occurred_at"] < until])
 
     window = get_events(client, since=since, until=until).json()["items"]
     assert [event["occurred_at"] for event in window] == [
@@ -100,15 +86,10 @@ def test_time_filter_accepts_an_offset(client: TestClient, seeded: list[dict]) -
     response = get_events(client, since="2026-12-19T12:05:00+02:00")
 
     assert response.status_code == 200
-    assert (
-        response.json()["items"]
-        == get_events(client, since="2026-12-19T10:05:00Z").json()["items"]
-    )
+    assert response.json()["items"] == get_events(client, since="2026-12-19T10:05:00Z").json()["items"]
 
 
-def test_pagination_returns_every_event_exactly_once(
-    client: TestClient, seeded: list[dict]
-) -> None:
+def test_pagination_returns_every_event_exactly_once(client: TestClient, seeded: list[dict]) -> None:
     collected: list[int] = []
     sizes: list[int] = []
     cursor = None
@@ -129,9 +110,7 @@ def test_pagination_returns_every_event_exactly_once(
     assert sizes == [2, 2, 1]
 
 
-def test_next_cursor_is_empty_only_on_the_last_page(
-    client: TestClient, seeded: list[dict]
-) -> None:
+def test_next_cursor_is_empty_only_on_the_last_page(client: TestClient, seeded: list[dict]) -> None:
     assert get_events(client, limit=5).json()["next_cursor"] is None
     assert get_events(client, limit=4).json()["next_cursor"] is not None
 
@@ -148,9 +127,7 @@ def test_next_cursor_is_empty_only_on_the_last_page(
         {"cursor": "!!!"},
     ],
 )
-def test_invalid_query_is_rejected(
-    client: TestClient, seeded: list[dict], params: dict
-) -> None:
+def test_invalid_query_is_rejected(client: TestClient, seeded: list[dict], params: dict) -> None:
     assert get_events(client, **params).status_code == 422
 
 
@@ -186,16 +163,11 @@ def test_snapshot_is_404_without_a_snapshot_or_event(client: TestClient) -> None
     register_camera(client)
     event = post_event(client).json()
 
-    assert (
-        client.get(f"/api/v1/events/{event['id']}/snapshot", headers=ADMIN).status_code
-        == 404
-    )
+    assert client.get(f"/api/v1/events/{event['id']}/snapshot", headers=ADMIN).status_code == 404
     assert client.get("/api/v1/events/9999/snapshot", headers=ADMIN).status_code == 404
 
 
-def test_snapshot_is_404_when_the_file_is_gone(
-    client: TestClient, snapshots_dir: Path
-) -> None:
+def test_snapshot_is_404_when_the_file_is_gone(client: TestClient, snapshots_dir: Path) -> None:
     register_camera(client)
     event = post_event(client, snapshot=JPEG).json()
     stored_files(snapshots_dir)[0].unlink()

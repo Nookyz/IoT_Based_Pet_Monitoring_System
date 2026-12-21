@@ -35,10 +35,7 @@ def test_values_are_read_from_the_environment() -> None:
 
 def test_an_empty_value_keeps_the_default() -> None:
     # Compose passes an unset variable as an empty string.
-    assert (
-        DetectorConfig.from_env({"MOTION_ALPHA": "", "MOTION_WIDTH": "  "})
-        == DetectorConfig()
-    )
+    assert DetectorConfig.from_env({"MOTION_ALPHA": "", "MOTION_WIDTH": "  "}) == DetectorConfig()
 
 
 @pytest.mark.parametrize(
@@ -60,9 +57,7 @@ def test_an_empty_value_keeps_the_default() -> None:
         ("MOTION_RELEASE_FRAMES", "-1"),
     ],
 )
-def test_invalid_values_are_rejected_with_the_variable_name(
-    name: str, value: str
-) -> None:
+def test_invalid_values_are_rejected_with_the_variable_name(name: str, value: str) -> None:
     with pytest.raises(ConfigError, match=name):
         DetectorConfig.from_env({name: value})
 

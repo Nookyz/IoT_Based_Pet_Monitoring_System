@@ -43,9 +43,7 @@ def get_camera(db: Session, camera_id: str) -> Camera | None:
     return db.get(Camera, camera_id)
 
 
-def _log_cleanup_error(
-    function: Callable[..., object], path: str, exc: BaseException
-) -> None:
+def _log_cleanup_error(function: Callable[..., object], path: str, exc: BaseException) -> None:
     logger.warning("Could not delete %s: %s", path, exc)
 
 

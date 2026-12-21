@@ -30,9 +30,7 @@ def test_creates_event_without_snapshot(client: TestClient) -> None:
     assert body["snapshot_url"] is None
 
 
-def test_creates_event_with_snapshot_and_stores_the_file(
-    client: TestClient, snapshots_dir: Path
-) -> None:
+def test_creates_event_with_snapshot_and_stores_the_file(client: TestClient, snapshots_dir: Path) -> None:
     register_camera(client)
 
     response = post_event(client, snapshot=JPEG)
@@ -63,9 +61,7 @@ def test_requires_the_internal_token(client: TestClient, snapshots_dir: Path) ->
     assert stored_files(snapshots_dir) == []
 
 
-def test_unknown_camera_gives_404_and_stores_nothing(
-    client: TestClient, snapshots_dir: Path
-) -> None:
+def test_unknown_camera_gives_404_and_stores_nothing(client: TestClient, snapshots_dir: Path) -> None:
     response = post_event(client, camera_id="no-such-cam", snapshot=JPEG)
 
     assert response.status_code == 404
@@ -79,9 +75,7 @@ def test_accepts_snapshot_of_exactly_the_limit(client: TestClient) -> None:
     assert post_event(client, snapshot=payload).status_code == 201
 
 
-def test_rejects_snapshot_over_the_limit(
-    client: TestClient, snapshots_dir: Path
-) -> None:
+def test_rejects_snapshot_over_the_limit(client: TestClient, snapshots_dir: Path) -> None:
     register_camera(client)
     payload = b"\xff\xd8\xff" + b"\x00" * (MAX_SNAPSHOT_BYTES - 2)
 
@@ -89,9 +83,7 @@ def test_rejects_snapshot_over_the_limit(
     assert stored_files(snapshots_dir) == []
 
 
-def test_rejects_snapshot_that_is_not_a_jpeg(
-    client: TestClient, snapshots_dir: Path
-) -> None:
+def test_rejects_snapshot_that_is_not_a_jpeg(client: TestClient, snapshots_dir: Path) -> None:
     register_camera(client)
 
     response = post_event(client, snapshot=b"\x89PNG\r\n\x1a\n" + b"\x00" * 32)
@@ -110,9 +102,7 @@ def test_rejects_snapshot_that_is_not_a_jpeg(
         {"camera_id": "Bad ID"},
     ],
 )
-def test_invalid_fields_are_rejected(
-    client: TestClient, snapshots_dir: Path, overrides: dict
-) -> None:
+def test_invalid_fields_are_rejected(client: TestClient, snapshots_dir: Path, overrides: dict) -> None:
     register_camera(client)
 
     response = post_event(client, snapshot=JPEG, **overrides)
@@ -121,9 +111,7 @@ def test_invalid_fields_are_rejected(
     assert stored_files(snapshots_dir) == []
 
 
-def test_database_failure_removes_the_stored_snapshot(
-    client: TestClient, snapshots_dir: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_database_failure_removes_the_stored_snapshot(client: TestClient, snapshots_dir: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     register_camera(client)
 
     def fail(self: Session) -> None:
@@ -145,9 +133,7 @@ def event_camera_ids() -> list[str]:
         session.close()
 
 
-def test_deleting_a_camera_removes_its_events_and_snapshots(
-    client: TestClient, snapshots_dir: Path
-) -> None:
+def test_deleting_a_camera_removes_its_events_and_snapshots(client: TestClient, snapshots_dir: Path) -> None:
     register_camera(client, "cam-a")
     register_camera(client, "cam-b")
     assert post_event(client, camera_id="cam-a", snapshot=JPEG).status_code == 201
