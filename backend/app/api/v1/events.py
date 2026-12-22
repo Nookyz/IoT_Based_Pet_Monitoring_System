@@ -11,9 +11,7 @@ from app.db.session import get_db
 from app.schemas.event import EventPage, EventRead, EventType
 from app.services import event_service
 
-router = APIRouter(
-    prefix="/events", tags=["events"], dependencies=[Depends(require_admin)]
-)
+router = APIRouter(prefix="/events", tags=["events"], dependencies=[Depends(require_admin)])
 
 DbDep = Annotated[Session, Depends(get_db)]
 # Event ids are a 32-bit integer column, a larger number would fail in the database.
@@ -50,9 +48,7 @@ def list_events(
         )
     except event_service.InvalidCursorError:
         raise HTTPException(422, "Invalid cursor") from None
-    return EventPage(
-        items=[EventRead.from_event(event) for event in events], next_cursor=next_cursor
-    )
+    return EventPage(items=[EventRead.from_event(event) for event in events], next_cursor=next_cursor)
 
 
 @router.get("/{event_id}", response_model=EventRead)
@@ -64,15 +60,9 @@ def get_event(event_id: EventIdPath, db: DbDep) -> EventRead:
 
 
 @router.get("/{event_id}/snapshot")
-def get_snapshot(
-    event_id: EventIdPath, db: DbDep, settings: SettingsDep
-) -> FileResponse:
+def get_snapshot(event_id: EventIdPath, db: DbDep, settings: SettingsDep) -> FileResponse:
     event = event_service.get_event(db, event_id)
-    path = (
-        event_service.snapshot_file(FilePath(settings.snapshots_dir), event)
-        if event is not None
-        else None
-    )
+    path = event_service.snapshot_file(FilePath(settings.snapshots_dir), event) if event is not None else None
     if path is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Snapshot not found")
     # A snapshot never changes, but it needs the admin token, so only the browser may cache it.

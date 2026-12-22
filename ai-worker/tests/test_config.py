@@ -67,7 +67,10 @@ def test_invalid_values_are_rejected_when_built_directly() -> None:
         DetectorConfig(alpha=0)
 
 
-REQUIRED = {"BACKEND_URL": "http://backend:8000", "INTERNAL_TOKEN": "secret-token-0123456789"}
+REQUIRED = {
+    "BACKEND_URL": "http://backend:8000",
+    "INTERNAL_TOKEN": "secret-token-0123456789",
+}
 
 
 def test_worker_config_defaults() -> None:

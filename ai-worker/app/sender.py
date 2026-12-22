@@ -67,10 +67,17 @@ class EventSender:
                 if not exc.retryable or attempt == attempts:
                     logger.error("Dropped an event of camera %s: %s", event.camera_id, exc)
                     return
-                logger.warning("Sending an event of camera %s failed (%s), retrying", event.camera_id, exc)
+                logger.warning(
+                    "Sending an event of camera %s failed (%s), retrying",
+                    event.camera_id,
+                    exc,
+                )
                 self._stopping.wait(self._retry_delay)
             except Exception:
-                logger.exception("Dropped an event of camera %s after an unexpected error", event.camera_id)
+                logger.exception(
+                    "Dropped an event of camera %s after an unexpected error",
+                    event.camera_id,
+                )
                 return
             else:
                 logger.info("Event of camera %s sent", event.camera_id)

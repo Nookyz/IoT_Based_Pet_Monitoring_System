@@ -18,15 +18,11 @@ from app.services import camera_service, event_service
 from app.services.stream_service import build_stream_info
 
 # For services inside the Docker network only. Do not publish through Nginx.
-router = APIRouter(
-    prefix="/internal", tags=["internal"], dependencies=[Depends(require_internal)]
-)
+router = APIRouter(prefix="/internal", tags=["internal"], dependencies=[Depends(require_internal)])
 
 
 @router.post("/device-auth", response_model=DeviceAuthResponse)
-def device_auth(
-    body: DeviceAuthRequest, db: Annotated[Session, Depends(get_db)]
-) -> DeviceAuthResponse:
+def device_auth(body: DeviceAuthRequest, db: Annotated[Session, Depends(get_db)]) -> DeviceAuthResponse:
     """Check a camera token for the ingest service. The token goes in the body to keep it out of URLs."""
     if not camera_service.verify_device_token(db, body.camera_id, body.token):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid camera credentials")
@@ -34,16 +30,9 @@ def device_auth(
 
 
 @router.get("/cameras", response_model=list[InternalCameraRead])
-def list_cameras(
-    db: Annotated[Session, Depends(get_db)], settings: SettingsDep
-) -> list[InternalCameraRead]:
+def list_cameras(db: Annotated[Session, Depends(get_db)], settings: SettingsDep) -> list[InternalCameraRead]:
     """Cameras the AI worker should watch: the id and the in-network RTSP address, nothing else."""
-    return [
-        InternalCameraRead(
-            id=camera.id, rtsp_url=build_stream_info(camera.id, settings).rtsp_url
-        )
-        for camera in camera_service.list_cameras(db)
-    ]
+    return [InternalCameraRead(id=camera.id, rtsp_url=build_stream_info(camera.id, settings).rtsp_url) for camera in camera_service.list_cameras(db)]
 
 
 @router.post("/events", response_model=EventRead, status_code=status.HTTP_201_CREATED)
@@ -59,15 +48,9 @@ def create_event(
     if occurred_at.tzinfo is None:
         raise HTTPException(422, "occurred_at must include a timezone")
     # One byte more than the limit is enough to detect an oversized file.
-    data = (
-        snapshot.file.read(event_service.MAX_SNAPSHOT_BYTES + 1)
-        if snapshot is not None
-        else None
-    )
+    data = snapshot.file.read(event_service.MAX_SNAPSHOT_BYTES + 1) if snapshot is not None else None
     try:
-        event = event_service.create_event(
-            db, Path(settings.snapshots_dir), camera_id, event_type, occurred_at, data
-        )
+        event = event_service.create_event(db, Path(settings.snapshots_dir), camera_id, event_type, occurred_at, data)
     except event_service.UnknownCameraError:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Camera not found") from None
     except event_service.SnapshotTooLargeError:

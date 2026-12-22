@@ -33,9 +33,7 @@ def snapshots_dir(tmp_path: Path) -> Path:
 
 @pytest.fixture
 def client(snapshots_dir: Path) -> Iterator[TestClient]:
-    engine = create_engine(
-        "sqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False}
-    )
+    engine = create_engine("sqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False})
     Base.metadata.create_all(engine)
     session_factory = sessionmaker(bind=engine, expire_on_commit=False)
 

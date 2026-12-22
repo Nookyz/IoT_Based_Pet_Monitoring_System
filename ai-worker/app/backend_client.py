@@ -12,7 +12,11 @@ class BackendClient:
     """Talks to the Backend with the internal token. The contract is docs/api/backend-v1.md."""
 
     def __init__(
-        self, base_url: str, token: str, timeout_seconds: float = 10.0, transport: httpx.BaseTransport | None = None
+        self,
+        base_url: str,
+        token: str,
+        timeout_seconds: float = 10.0,
+        transport: httpx.BaseTransport | None = None,
     ) -> None:
         self._client = httpx.Client(
             base_url=base_url,
@@ -33,7 +37,11 @@ class BackendClient:
 
     def create_event(self, camera_id: str, occurred_at: datetime, snapshot: bytes | None) -> None:
         """Create a motion event. `occurred_at` must be timezone aware."""
-        data = {"camera_id": camera_id, "type": "motion", "occurred_at": occurred_at.isoformat()}
+        data = {
+            "camera_id": camera_id,
+            "type": "motion",
+            "occurred_at": occurred_at.isoformat(),
+        }
         files = {"snapshot": ("snapshot.jpg", snapshot, "image/jpeg")} if snapshot is not None else None
         self._request("POST", _EVENTS_PATH, data=data, files=files)
 

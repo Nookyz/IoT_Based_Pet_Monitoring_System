@@ -37,7 +37,12 @@ def open_source(url: str, timeout_seconds: float) -> VideoSource:
     capture = cv2.VideoCapture(
         url,
         cv2.CAP_FFMPEG,
-        [cv2.CAP_PROP_OPEN_TIMEOUT_MSEC, timeout_ms, cv2.CAP_PROP_READ_TIMEOUT_MSEC, timeout_ms],
+        [
+            cv2.CAP_PROP_OPEN_TIMEOUT_MSEC,
+            timeout_ms,
+            cv2.CAP_PROP_READ_TIMEOUT_MSEC,
+            timeout_ms,
+        ],
     )
     if not capture.isOpened():
         capture.release()

@@ -51,7 +51,9 @@ class CameraProcessor:
         result = self._detector.update(prepare(frame, self._config.width, self._config.blur_kernel))
         if result.scene_changed:
             logger.info(
-                "Camera %s: the whole picture changed (%.0f%%), relearning", self._camera_id, result.changed_percent
+                "Camera %s: the whole picture changed (%.0f%%), relearning",
+                self._camera_id,
+                result.changed_percent,
             )
         if not result.started:
             return
@@ -60,8 +62,15 @@ class CameraProcessor:
             return
         snapshot = encode_snapshot(frame)
         if snapshot is None:
-            logger.warning("Camera %s: no snapshot fits the size limit, sending the event without it", self._camera_id)
-        logger.info("Camera %s: motion (%.1f%% of the picture changed)", self._camera_id, result.changed_percent)
+            logger.warning(
+                "Camera %s: no snapshot fits the size limit, sending the event without it",
+                self._camera_id,
+            )
+        logger.info(
+            "Camera %s: motion (%.1f%% of the picture changed)",
+            self._camera_id,
+            result.changed_percent,
+        )
         self._submit(MotionEvent(self._camera_id, occurred_at, snapshot))
 
 
@@ -104,7 +113,11 @@ class CameraWorker(threading.Thread):
                 if failing:
                     logger.debug("Camera %s: still no stream (%s)", self.camera.id, exc)
                 else:
-                    logger.warning("Camera %s: no stream (%s), will keep trying", self.camera.id, exc)
+                    logger.warning(
+                        "Camera %s: no stream (%s), will keep trying",
+                        self.camera.id,
+                        exc,
+                    )
                     failing = True
                 self._stop_event.wait(backoff.next())
                 continue

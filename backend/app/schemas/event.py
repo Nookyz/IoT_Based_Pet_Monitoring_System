@@ -32,9 +32,7 @@ class EventRead(BaseModel):
             type=event.type,
             occurred_at=event.occurred_at,
             created_at=event.created_at,
-            snapshot_url=(
-                f"/api/v1/events/{event.id}/snapshot" if event.snapshot_path else None
-            ),
+            snapshot_url=(f"/api/v1/events/{event.id}/snapshot" if event.snapshot_path else None),
         )
 
 

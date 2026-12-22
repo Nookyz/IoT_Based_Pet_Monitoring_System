@@ -105,7 +105,13 @@ def run_worker(*script: list[np.ndarray] | SourceError, cooldown: float = 30.0, 
         reconnect_max_seconds=0.002,
     )
     worker = CameraWorker(
-        CAMERA, config, DetectorConfig(), sender, source_factory=connections, clock=clock, wall_clock=lambda: NOW
+        CAMERA,
+        config,
+        DetectorConfig(),
+        sender,
+        source_factory=connections,
+        clock=clock,
+        wall_clock=lambda: NOW,
     )
     connections.worker = worker
     worker.run()
@@ -175,7 +181,13 @@ def test_frames_between_analysis_moments_are_dropped() -> None:
         reconnect_max_seconds=0.002,
     )
     worker = CameraWorker(
-        CAMERA, config, DetectorConfig(), FakeSender(), source_factory=connections, clock=clock, wall_clock=lambda: NOW
+        CAMERA,
+        config,
+        DetectorConfig(),
+        FakeSender(),
+        source_factory=connections,
+        clock=clock,
+        wall_clock=lambda: NOW,
     )
     connections.worker = worker
     original = worker._processor.handle

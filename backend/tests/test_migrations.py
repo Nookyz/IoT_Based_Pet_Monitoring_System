@@ -31,9 +31,7 @@ def test_upgrade_creates_all_model_tables_and_downgrade_removes_them(
     inspector = inspect(create_engine(db_url))
     assert set(Base.metadata.tables) <= set(inspector.get_table_names())
     for name, table in Base.metadata.tables.items():
-        assert {c["name"] for c in inspector.get_columns(name)} == {
-            c.name for c in table.columns
-        }
+        assert {c["name"] for c in inspector.get_columns(name)} == {c.name for c in table.columns}
 
     command.downgrade(config, "base")
     tables = inspect(create_engine(db_url)).get_table_names()
@@ -47,9 +45,7 @@ def test_events_table_has_camera_foreign_key_and_indexes(alembic_config) -> None
 
     inspector = inspect(create_engine(db_url))
     foreign_keys = inspector.get_foreign_keys("events")
-    assert [
-        (fk["constrained_columns"], fk["referred_table"]) for fk in foreign_keys
-    ] == [(["camera_id"], "cameras")]
+    assert [(fk["constrained_columns"], fk["referred_table"]) for fk in foreign_keys] == [(["camera_id"], "cameras")]
     index_names = {index["name"] for index in inspector.get_indexes("events")}
     assert {
         "ix_events_occurred_at_id",

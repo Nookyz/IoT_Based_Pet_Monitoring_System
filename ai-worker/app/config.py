@@ -56,9 +56,7 @@ class DetectorConfig:
         if not 0 < self.threshold < 256:
             raise ConfigError("MOTION_THRESHOLD must be between 1 and 255")
         if not 0 < self.min_area_percent < self.max_area_percent <= 100:
-            raise ConfigError(
-                "MOTION_MIN_AREA_PERCENT must be above 0 and below MOTION_MAX_AREA_PERCENT, which is at most 100"
-            )
+            raise ConfigError("MOTION_MIN_AREA_PERCENT must be above 0 and below MOTION_MAX_AREA_PERCENT, which is at most 100")
         if self.confirm_frames < 1:
             raise ConfigError("MOTION_CONFIRM_FRAMES must be at least 1")
         if self.release_frames < 1:

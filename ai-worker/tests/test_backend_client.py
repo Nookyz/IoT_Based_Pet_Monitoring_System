@@ -70,7 +70,10 @@ def test_an_event_without_a_snapshot_is_sent_as_a_form() -> None:
     }
 
 
-@pytest.mark.parametrize(("status", "retryable"), [(401, False), (404, False), (422, False), (500, True), (503, True)])
+@pytest.mark.parametrize(
+    ("status", "retryable"),
+    [(401, False), (404, False), (422, False), (500, True), (503, True)],
+)
 def test_an_error_status_becomes_a_backend_error(status: int, retryable: bool) -> None:
     client = make_client(lambda request: httpx.Response(status, json={"detail": "no"}))
 

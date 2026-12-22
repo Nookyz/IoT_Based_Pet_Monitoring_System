@@ -66,11 +66,7 @@ def create_event(
         if not snapshot.startswith(_JPEG_SIGNATURE):
             raise InvalidSnapshotError
 
-    snapshot_path = (
-        _store_snapshot(snapshots_dir, camera_id, snapshot)
-        if snapshot is not None
-        else None
-    )
+    snapshot_path = _store_snapshot(snapshots_dir, camera_id, snapshot) if snapshot is not None else None
     event = Event(
         camera_id=camera_id,
         type=event_type,
@@ -101,9 +97,7 @@ def snapshot_file(snapshots_dir: Path, event: Event) -> Path | None:
     path = (root / event.snapshot_path).resolve()
     # The path comes from our own database, the check is a second line of defence.
     if not path.is_relative_to(root) or not path.is_file():
-        logger.warning(
-            "Snapshot file of event %s is missing: %s", event.id, event.snapshot_path
-        )
+        logger.warning("Snapshot file of event %s is missing: %s", event.id, event.snapshot_path)
         return None
     return path
 
@@ -157,11 +151,7 @@ def list_events(
             )
         )
     # One extra row tells whether there is a next page.
-    rows = list(
-        db.scalars(
-            query.order_by(Event.occurred_at.desc(), Event.id.desc()).limit(limit + 1)
-        )
-    )
+    rows = list(db.scalars(query.order_by(Event.occurred_at.desc(), Event.id.desc()).limit(limit + 1)))
     page = rows[:limit]
     next_cursor = encode_cursor(page[-1]) if len(rows) > limit else None
     return page, next_cursor

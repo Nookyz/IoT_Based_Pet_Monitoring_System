@@ -7,7 +7,9 @@ _QUALITIES = (85, 70, 50, 30)
 
 
 def encode_snapshot(
-    frame: np.ndarray, max_bytes: int = MAX_SNAPSHOT_BYTES, qualities: tuple[int, ...] = _QUALITIES
+    frame: np.ndarray,
+    max_bytes: int = MAX_SNAPSHOT_BYTES,
+    qualities: tuple[int, ...] = _QUALITIES,
 ) -> bytes | None:
     """JPEG of the frame that fits `max_bytes`, trying lower quality step by step. None if nothing fits."""
     for quality in qualities:

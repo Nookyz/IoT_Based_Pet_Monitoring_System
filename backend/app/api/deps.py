@@ -24,13 +24,9 @@ def _require(token: str | None, expected: str) -> None:
         )
 
 
-def require_admin(
-    settings: SettingsDep, authorization: Annotated[str | None, Header()] = None
-) -> None:
+def require_admin(settings: SettingsDep, authorization: Annotated[str | None, Header()] = None) -> None:
     _require(_bearer(authorization), settings.admin_token)
 
 
-def require_internal(
-    settings: SettingsDep, authorization: Annotated[str | None, Header()] = None
-) -> None:
+def require_internal(settings: SettingsDep, authorization: Annotated[str | None, Header()] = None) -> None:
     _require(_bearer(authorization), settings.internal_token)
