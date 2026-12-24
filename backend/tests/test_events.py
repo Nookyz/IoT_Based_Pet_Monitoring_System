@@ -30,6 +30,18 @@ def test_creates_event_without_snapshot(client: TestClient) -> None:
     assert body["snapshot_url"] is None
 
 
+def test_creates_and_filters_cat_events(client: TestClient) -> None:
+    register_camera(client)
+    post_event(client)
+
+    response = post_event(client, event_type="cat")
+
+    assert response.status_code == 201
+    assert response.json()["type"] == "cat"
+    listed = client.get("/api/v1/events", params={"type": "cat"}, headers=ADMIN).json()["items"]
+    assert [event["id"] for event in listed] == [response.json()["id"]]
+
+
 def test_creates_event_with_snapshot_and_stores_the_file(client: TestClient, snapshots_dir: Path) -> None:
     register_camera(client)
 

@@ -1,6 +1,6 @@
 import pytest
 
-from app.config import ConfigError, DetectorConfig, WorkerConfig
+from app.config import CatConfig, ConfigError, DetectorConfig, WorkerConfig
 
 
 def test_empty_environment_gives_the_defaults() -> None:
@@ -137,3 +137,33 @@ def test_the_token_is_not_shown_in_errors() -> None:
         WorkerConfig.from_env({**REQUIRED, "PROCESS_FPS": "0"})
 
     assert REQUIRED["INTERNAL_TOKEN"] not in str(error.value)
+
+
+def test_cat_config_defaults_and_values() -> None:
+    assert CatConfig.from_env({"CAT_DETECTION": "", "CAT_THRESHOLD": ""}) == CatConfig()
+    assert CatConfig.from_env(
+        {
+            "CAT_DETECTION": "OFF",
+            "CAT_MODEL_PATH": "model.onnx",
+            "CAT_THRESHOLD": "0.7",
+            "CAT_CHECK_SECONDS": "1",
+            "CAT_WAIT_SECONDS": "0",
+        }
+    ) == CatConfig(enabled=False, model_path="model.onnx", threshold=0.7, check_seconds=1.0, wait_seconds=0.0)
+
+
+@pytest.mark.parametrize(
+    ("name", "value"),
+    [
+        ("CAT_DETECTION", "maybe"),
+        ("CAT_THRESHOLD", "0"),
+        ("CAT_THRESHOLD", "1"),
+        ("CAT_THRESHOLD", "nan"),
+        ("CAT_CHECK_SECONDS", "0"),
+        ("CAT_WAIT_SECONDS", "-1"),
+        ("CAT_WAIT_SECONDS", "61"),
+    ],
+)
+def test_cat_config_rejects_invalid_values(name: str, value: str) -> None:
+    with pytest.raises(ConfigError, match=name):
+        CatConfig.from_env({name: value})

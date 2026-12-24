@@ -9,6 +9,8 @@ export function makeCamera(id: string, name: string): Camera {
     id,
     name,
     created_at: "2026-12-18T20:00:00Z",
+    last_seen_at: null,
+    online: false,
     stream: {
       webrtc_url: `http://localhost:8889/${id}`,
       rtsp_url: `rtsp://mediamtx:8554/${id}`,
@@ -24,7 +26,9 @@ export interface FetchCall {
 }
 
 // Routes requests by "METHOD path"; anything else answers 404.
-export function mockFetch(routes: Record<string, () => Response>) {
+export function mockFetch(
+  routes: Record<string, () => Response | Promise<Response>>,
+) {
   const calls: FetchCall[] = [];
   vi.stubGlobal(
     "fetch",

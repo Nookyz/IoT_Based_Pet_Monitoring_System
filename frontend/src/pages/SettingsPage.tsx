@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { ConnectionNotice } from "../components/ConnectionNotice";
 import { PageHeader } from "../components/PageHeader";
+import { CameraStatus } from "../features/cameras/CameraStatus";
 import { useCameras } from "../features/cameras/CamerasContext";
 import { ApiError, deleteCamera, registerCamera } from "../services/api";
 import { getAdminToken, setAdminToken } from "../services/auth";
@@ -167,6 +168,8 @@ function CamerasSection() {
                 <strong>{camera.name}</strong>
                 <br />
                 <span className="muted small">id: {camera.id}</span>
+                <br />
+                <CameraStatus camera={camera} />
               </span>
               <button
                 className="btn danger"

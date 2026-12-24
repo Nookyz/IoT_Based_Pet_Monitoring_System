@@ -36,12 +36,12 @@ npm run build
 
 | Section | State |
 |---|---|
-| Dashboard | works: live video, camera switcher, server and camera counts |
-| Monitoring | works: live video of the selected camera (`?camera=<id>`) |
-| Settings | works: admin token, register and delete cameras, token shown once |
-| Pets | placeholder: needs a pets API and table |
-| Notifications | placeholder: needs the events API and motion detection |
-| Analytics | placeholder: needs stored events and a statistics endpoint |
+| Dashboard | works: live video, camera switcher, the 5 latest events (updated every 30 s), server state, how many cameras are online |
+| Monitoring | works: live video and status of the selected camera (`?camera=<id>`) |
+| Settings | works: admin token, register and delete cameras, camera status, token shown once |
+| Pets | works: add, rename and delete pets, one photo each. With exactly one pet, `cat` events show its name |
+| Notifications | works: motion and cat events with snapshots, camera filter (`?camera=<id>`), "Load more", manual refresh |
+| Analytics | placeholder: needs a statistics endpoint |
 
 Placeholders use `src/components/NotImplemented.tsx`. Delete it from a page when the feature is built.
 
@@ -51,5 +51,6 @@ Placeholders use `src/components/NotImplemented.tsx`. Delete it from a page when
 - The interface is in English; there is no language switch yet.
 - Live video is the MediaMTX WebRTC page in an iframe. The address comes from the Backend
   (`STREAM_PUBLIC_BASE`), so it must be reachable from the browser. On another device it cannot be `localhost`.
-- There is no camera online status yet, so a camera without video shows the MediaMTX "stream not found" message.
+- Camera status is polled every 10 s, and a camera that stops is shown as offline after up to about 50 s. An offline
+  camera still shows the MediaMTX "stream not found" message in the player.
 - Fonts have no Cyrillic glyphs; Russian text falls back to the system font.

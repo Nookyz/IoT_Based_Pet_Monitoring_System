@@ -8,7 +8,8 @@ import threading
 
 from app.backend_client import BackendClient
 from app.camera_worker import CameraWorker
-from app.config import ConfigError, DetectorConfig, WorkerConfig
+from app.cat_detector import CatDetector
+from app.config import CatConfig, ConfigError, DetectorConfig, WorkerConfig
 from app.models import CameraInfo
 from app.sender import EventSender
 from app.supervisor import Supervisor
@@ -20,6 +21,8 @@ def main() -> int:
     try:
         worker_config = WorkerConfig.from_env(os.environ)
         detector_config = DetectorConfig.from_env(os.environ)
+        cat_config = CatConfig.from_env(os.environ)
+        cat_detector = CatDetector(cat_config) if cat_config.enabled else None
     except ConfigError as exc:
         print(f"Configuration error: {exc}", file=sys.stderr)
         return 2
@@ -35,7 +38,14 @@ def main() -> int:
     sender = EventSender(client)
 
     def create_worker(camera: CameraInfo) -> CameraWorker:
-        return CameraWorker(camera, worker_config, detector_config, sender)
+        return CameraWorker(
+            camera,
+            worker_config,
+            detector_config,
+            sender,
+            cat_finder=cat_detector,
+            cat_config=cat_config,
+        )
 
     supervisor = Supervisor(client, create_worker, worker_config.camera_refresh_seconds)
     stop = threading.Event()
@@ -43,7 +53,11 @@ def main() -> int:
     signal.signal(signal.SIGINT, lambda *_: stop.set())
 
     sender.start()
-    logger.info("AI worker started, backend %s", worker_config.backend_url)
+    logger.info(
+        "AI worker started, backend %s, cat detection %s",
+        worker_config.backend_url,
+        "on" if cat_config.enabled else "off",
+    )
     try:
         supervisor.run(stop)
     finally:

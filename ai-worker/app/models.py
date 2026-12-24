@@ -2,6 +2,10 @@
 
 from dataclasses import dataclass
 from datetime import datetime
+from typing import Literal
+
+# The types are part of the contract, see docs/api/backend-v1.md.
+EventType = Literal["motion", "cat"]
 
 
 @dataclass(frozen=True)
@@ -12,8 +16,9 @@ class CameraInfo:
 
 
 @dataclass(frozen=True)
-class MotionEvent:
+class CameraEvent:
     camera_id: str
+    type: EventType
     occurred_at: datetime
     # JPEG bytes, or None when no snapshot could be made.
     snapshot: bytes | None

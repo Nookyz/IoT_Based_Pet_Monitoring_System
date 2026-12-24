@@ -4,6 +4,7 @@ Camera tokens are verified by the Backend. Protocol: docs/architecture/device-pr
 """
 
 import asyncio
+import http.client
 import json
 import logging
 import os
@@ -21,23 +22,29 @@ PORT = int(os.environ.get("INGEST_PORT", "8765"))
 FPS = int(os.environ.get("OUTPUT_FPS", "24"))
 IDLE_TIMEOUT = 10  # Seconds without frames before the connection is closed.
 AUTH_TIMEOUT = 3  # Seconds to wait for the Backend.
+REPORT_INTERVAL = 10  # Seconds between reports of working cameras to the Backend.
 PATH_RE = re.compile(r"^/ws/device/([a-z0-9_-]{1,32})$")
 
 log = logging.getLogger("ingest")
 active: dict[str, ServerConnection] = {}
+seen: set[str] = set()  # Cameras that sent a frame since the last report.
 
 
-def verify_with_backend(camera_id: str, token: str) -> bool:
-    """Ask the Backend whether the token belongs to the camera. Fails closed on any error."""
-    request = urllib.request.Request(
-        f"{BACKEND_URL}/api/v1/internal/device-auth",
-        data=json.dumps({"camera_id": camera_id, "token": token}).encode(),
+def backend_request(path: str, body: dict) -> urllib.request.Request:
+    return urllib.request.Request(
+        f"{BACKEND_URL}/api/v1/internal/{path}",
+        data=json.dumps(body).encode(),
         headers={
             "Content-Type": "application/json",
             "Authorization": f"Bearer {INTERNAL_TOKEN}",
         },
         method="POST",
     )
+
+
+def verify_with_backend(camera_id: str, token: str) -> bool:
+    """Ask the Backend whether the token belongs to the camera. Fails closed on any error."""
+    request = backend_request("device-auth", {"camera_id": camera_id, "token": token})
     try:
         with urllib.request.urlopen(request, timeout=AUTH_TIMEOUT) as response:
             return response.status == 200
@@ -48,6 +55,25 @@ def verify_with_backend(camera_id: str, token: str) -> bool:
     except (urllib.error.URLError, TimeoutError, OSError) as error:
         log.warning("backend auth check unavailable: %s", error)
         return False
+
+
+def report_seen(camera_ids: list[str]) -> None:
+    """Tell the Backend which cameras send video. A lost report is not repeated: the next one replaces it."""
+    try:
+        request = backend_request("cameras/seen", {"camera_ids": camera_ids})
+        with urllib.request.urlopen(request, timeout=AUTH_TIMEOUT):
+            pass
+    except (OSError, http.client.HTTPException) as error:
+        log.warning("camera status report failed: %s", error)
+
+
+async def report_loop() -> None:
+    while True:
+        await asyncio.sleep(REPORT_INTERVAL)
+        if seen:
+            camera_ids = sorted(seen)
+            seen.clear()
+            await asyncio.to_thread(report_seen, camera_ids)
 
 
 def bearer_token(header: str) -> str:
@@ -95,12 +121,15 @@ async def feed(queue: asyncio.Queue[bytes], proc: asyncio.subprocess.Process) ->
         await proc.stdin.drain()
 
 
-async def receive(ws: ServerConnection, queue: asyncio.Queue[bytes]) -> None:
+async def receive(
+    ws: ServerConnection, camera_id: str, queue: asyncio.Queue[bytes]
+) -> None:
     while True:
         frame = await asyncio.wait_for(ws.recv(), IDLE_TIMEOUT)
         if not isinstance(frame, bytes) or not frame.startswith(b"\xff\xd8"):
             await ws.close(1003, "expected JPEG binary message")
             return
+        seen.add(camera_id)
         if queue.full():  # The encoder is too slow: drop the oldest frame.
             queue.get_nowait()
         queue.put_nowait(frame)
@@ -128,7 +157,7 @@ async def handle(ws: ServerConnection) -> None:
     queue: asyncio.Queue[bytes] = asyncio.Queue(maxsize=2)
     tasks = [
         asyncio.create_task(feed(queue, proc)),
-        asyncio.create_task(receive(ws, queue)),
+        asyncio.create_task(receive(ws, camera_id, queue)),
     ]
     try:
         done, _ = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
@@ -159,7 +188,11 @@ async def main() -> None:
     if not BACKEND_URL.startswith(("http://", "https://")) or not INTERNAL_TOKEN:
         raise SystemExit("BACKEND_URL (http/https) and INTERNAL_TOKEN must be set")
     async with serve(handle, "0.0.0.0", PORT, max_size=1024 * 1024) as server:
-        await server.serve_forever()
+        reporter = asyncio.create_task(report_loop())
+        try:
+            await server.serve_forever()
+        finally:
+            reporter.cancel()
 
 
 if __name__ == "__main__":

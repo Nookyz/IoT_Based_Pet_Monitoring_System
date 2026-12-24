@@ -10,25 +10,15 @@ from sqlalchemy.orm import Session
 from app.core.timeutil import as_utc
 from app.models.camera import Camera
 from app.models.event import Event
+from app.services.jpeg import check_jpeg
 
 logger = logging.getLogger(__name__)
 
-# Same limit as one JPEG frame in the device protocol.
-MAX_SNAPSHOT_BYTES = 1024 * 1024
-_JPEG_SIGNATURE = b"\xff\xd8\xff"
 # Event ids are a 32-bit integer column.
 _MAX_EVENT_ID = 2_147_483_647
 
 
 class UnknownCameraError(Exception):
-    pass
-
-
-class SnapshotTooLargeError(Exception):
-    pass
-
-
-class InvalidSnapshotError(Exception):
     pass
 
 
@@ -57,14 +47,11 @@ def create_event(
     occurred_at: datetime,
     snapshot: bytes | None,
 ) -> Event:
-    """Store an event and its optional snapshot. On any failure nothing is kept."""
+    """Store an event and its optional snapshot. On any failure nothing is kept. Raises the errors of check_jpeg."""
     if db.get(Camera, camera_id) is None:
         raise UnknownCameraError(camera_id)
     if snapshot is not None:
-        if len(snapshot) > MAX_SNAPSHOT_BYTES:
-            raise SnapshotTooLargeError
-        if not snapshot.startswith(_JPEG_SIGNATURE):
-            raise InvalidSnapshotError
+        check_jpeg(snapshot)
 
     snapshot_path = _store_snapshot(snapshots_dir, camera_id, snapshot) if snapshot is not None else None
     event = Event(

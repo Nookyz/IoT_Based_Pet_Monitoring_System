@@ -6,6 +6,8 @@ os.environ.setdefault("ADMIN_TOKEN", "test-admin-token-0123456789")
 os.environ.setdefault("INTERNAL_TOKEN", "test-internal-token-0123456789")
 os.environ.setdefault("STREAM_PUBLIC_BASE", "http://media.test:8889")
 os.environ.setdefault("RTSP_INTERNAL_BASE", "rtsp://mediamtx:8554")
+# The background cleanup would use the real engine, not the database of a test.
+os.environ["EVENT_RETENTION_DAYS"] = "0"
 
 from collections.abc import Iterator  # noqa: E402
 from pathlib import Path  # noqa: E402

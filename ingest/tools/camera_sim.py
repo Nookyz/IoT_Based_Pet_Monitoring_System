@@ -4,10 +4,13 @@ SIM_PATTERN selects the picture:
   testsrc2 (default): the ffmpeg test pattern, something moves in every frame all the time.
   motion: a still gray scene with sensor-like noise. A red box crosses it during the last
           SIM_MOTION_DURATION seconds of every SIM_MOTION_PERIOD seconds. Use it to test motion detection.
+
+SIM_VIDEO plays a video file in a loop instead: the name of a file in /media (the sim-media directory of the repository).
 """
 
 import asyncio
 import os
+from pathlib import Path
 
 from websockets.asyncio.client import connect
 
@@ -15,6 +18,8 @@ URL = os.environ.get("INGEST_URL", "ws://ingest:8765/ws/device/sim-01")
 TOKEN = os.environ.get("CAMERA_TOKEN", "")
 FPS = int(os.environ.get("SIM_FPS", "15"))
 SIZE = os.environ.get("SIM_SIZE", "640x480")
+VIDEO = os.environ.get("SIM_VIDEO", "")
+MEDIA_DIR = Path("/media")
 PATTERN = os.environ.get("SIM_PATTERN", "testsrc2")
 MOTION_PERIOD = float(os.environ.get("SIM_MOTION_PERIOD", "20"))
 MOTION_DURATION = float(os.environ.get("SIM_MOTION_DURATION", "6"))
@@ -43,6 +48,26 @@ def video_source() -> str:
     )
 
 
+def input_args() -> list[str]:
+    if not VIDEO:
+        return ["-f", "lavfi", "-i", video_source()]
+    path = MEDIA_DIR / VIDEO
+    if Path(VIDEO).name != VIDEO or not path.is_file():
+        raise SystemExit(f"SIM_VIDEO: no file {VIDEO!r} in the sim-media directory")
+    width, height = SIZE.split("x")
+    fit = f"scale={width}:{height}:force_original_aspect_ratio=decrease"
+    pad = f"pad={width}:{height}:(ow-iw)/2:(oh-ih)/2"
+    return [
+        "-stream_loop",
+        "-1",
+        "-i",
+        str(path),
+        "-an",
+        "-vf",
+        f"{fit},{pad},fps={FPS}",
+    ]
+
+
 def ffmpeg_command() -> list[str]:
     return [
         "ffmpeg",
@@ -50,10 +75,7 @@ def ffmpeg_command() -> list[str]:
         "-loglevel",
         "error",
         "-re",
-        "-f",
-        "lavfi",
-        "-i",
-        video_source(),
+        *input_args(),
         "-pix_fmt",
         "yuvj420p",
         "-q:v",
@@ -86,7 +108,9 @@ async def main() -> None:
     finally:
         if proc.returncode is None:
             proc.kill()
-        await proc.wait()
+        # Not wait(): it never returns while unread output is left in the pipe, and Docker
+        # restarts the simulator only when it exits.
+        await proc.communicate()
 
 
 if __name__ == "__main__":

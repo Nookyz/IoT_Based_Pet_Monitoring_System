@@ -24,6 +24,8 @@ class CameraRead(BaseModel):
     id: str
     name: str
     created_at: datetime
+    last_seen_at: datetime | None
+    online: bool
     stream: StreamInfo
 
 
@@ -39,6 +41,12 @@ class DeviceAuthRequest(BaseModel):
 
 class DeviceAuthResponse(BaseModel):
     camera_id: str
+
+
+class CamerasSeen(BaseModel):
+    """Cameras that sent at least one frame since the previous report of ingest."""
+
+    camera_ids: Annotated[list[CameraId], Field(max_length=1000)]
 
 
 class InternalCameraRead(BaseModel):

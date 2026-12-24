@@ -25,10 +25,17 @@ Timestamps are UTC, ISO 8601 with a `Z` suffix (`2026-12-19T10:15:30Z`). A times
 | DELETE | `/cameras/{id}` | admin | `204`, the camera token stops working, its events and snapshots are deleted |
 | POST | `/internal/device-auth` | internal | `200 {"camera_id": ...}` or `401` |
 | GET | `/internal/cameras` | internal | cameras for the AI worker, see below |
+| POST | `/internal/cameras/seen` | internal | `204`, see [Camera status](#camera-status) |
 | POST | `/internal/events` | internal | `201`, the created event. See [Events](#events) |
 | GET | `/events` | admin | page of events, newest first |
 | GET | `/events/{id}` | admin | one event, `404` if missing |
 | GET | `/events/{id}/snapshot` | admin | `image/jpeg`, `404` if the event or its snapshot is missing |
+| GET | `/pets` | admin | list of pets, oldest first. See [Pets](#pets) |
+| POST | `/pets` | admin | `201`, the new pet |
+| PATCH | `/pets/{id}` | admin | the renamed pet |
+| DELETE | `/pets/{id}` | admin | `204`, its photo is deleted too |
+| PUT | `/pets/{id}/photo` | admin | the pet. `413` if the photo is too large, `422` if it is not a JPEG |
+| GET | `/pets/{id}/photo` | admin | `image/jpeg`, `404` if there is no photo |
 
 Camera body: `{"id": "<[a-z0-9_-]{1,32}>", "name": "<1..100 chars>"}`.
 
@@ -39,6 +46,8 @@ Camera response:
   "id": "sim-01",
   "name": "Simulator",
   "created_at": "2026-12-18T20:09:51Z",
+  "last_seen_at": "2026-12-24T10:00:00Z",
+  "online": true,
   "stream": {
     "webrtc_url": "http://localhost:8889/sim-01",
     "rtsp_url": "rtsp://mediamtx:8554/sim-01"
@@ -55,10 +64,30 @@ first, with nothing but the id and the in-network RTSP address:
 [{"id": "sim-01", "rtsp_url": "rtsp://mediamtx:8554/sim-01"}]
 ```
 
+### Camera status
+
+- `last_seen_at`: when ingest last reported video from the camera, by the Backend clock. `null` if it never sent any.
+- `online`: `last_seen_at` is at most 30 seconds old. It is computed for every response.
+
+Every 10 seconds ingest calls `POST /internal/cameras/seen` with the cameras that sent at least one valid frame since the
+previous report, at most 1000 ids. It sends nothing if there were none. Ids that are not registered are ignored.
+
+```json
+{"camera_ids": ["sim-01"]}
+```
+
+A camera that stops is shown as offline after up to about 40 seconds. Reasons:
+`docs/architecture/decisions/0001-camera-status.md`.
+
 ## Events
 
-An event records that something was detected on a camera. The only type for now is `motion`. A new type is a contract
-change: this document, the Backend, the AI worker and the tests change together.
+An event records that something was detected on a camera. A new type is a contract change: this
+document, the Backend, the AI worker and the tests change together.
+
+| Type | Meaning |
+|---|---|
+| `motion` | something moved, and no cat was recognized |
+| `cat` | a cat was recognized while something moved. The snapshot is the frame it was recognized in |
 
 Event response:
 
@@ -84,7 +113,7 @@ Event response:
 | Field | Required | Notes |
 |---|---|---|
 | `camera_id` | yes | id of a registered camera |
-| `type` | yes | `motion` |
+| `type` | yes | `motion` or `cat` |
 | `occurred_at` | yes | timestamp with timezone |
 | `snapshot` | no | one JPEG file, up to 1 MiB |
 
@@ -127,6 +156,11 @@ Order: `occurred_at` descending, then `id` descending. Response:
 
 In a query string `+` means a space, so a timezone offset such as `+02:00` has to be sent as `%2B02:00`.
 
+### Retention
+
+Events whose `occurred_at` is older than `EVENT_RETENTION_DAYS` (default 7, `0` keeps them forever) are deleted together
+with their snapshots, when the Backend starts and then once an hour. A deleted event answers `404`.
+
 ### Snapshots in the browser
 
 `GET /events/{id}/snapshot` requires the `Authorization` header, and an `<img src>` tag cannot send it. The frontend has
@@ -134,7 +168,25 @@ to fetch the snapshot with the header, turn the response into a blob and show it
 
 The snapshot response has `Cache-Control: private, max-age=86400`: a snapshot never changes.
 
+## Pets
+
+```json
+{
+  "id": 1,
+  "name": "Yuzik",
+  "created_at": "2026-12-25T10:00:00Z",
+  "photo_updated_at": "2026-12-25T10:01:00Z"
+}
+```
+
+- `POST` and `PATCH` take `{"name": "<1..50 chars>"}`. Names do not have to be unique.
+- `photo_updated_at` is `null` if there is no photo. It changes with every new photo.
+- `PUT /pets/{id}/photo` is `multipart/form-data` with one JPEG of up to 1 MiB in the field `photo`.
+- An unknown id gives `404`.
+
+Events are not linked to pets: the AI worker recognizes a cat, not which cat. The frontend shows the name of the pet
+instead of "Cat" when exactly one pet exists.
+
 ## Not implemented yet
 
-Camera status and telemetry, WebSocket updates, user accounts, token rotation, automatic deletion of old events
-(retention).
+Camera telemetry, WebSocket updates, user accounts, token rotation.
