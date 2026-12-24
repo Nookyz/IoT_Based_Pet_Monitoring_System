@@ -31,12 +31,11 @@ Update when it changes. Always say which level a claim has: built, host-tested, 
 - Run in Docker: simulator -> ingest -> MediaMTX -> browser, Backend (cameras, device auth, events), Frontend,
   AI worker (motion).
 - Firmware: host-tested logic and a successful ESP32-S3 build. Nothing is verified on hardware, there is no board yet.
-- Events in the Frontend: host-tested, and checked in a browser against the Backend with SQLite, not yet in Docker.
+- Run in Docker with PostgreSQL and checked in a browser: events in the Frontend, camera status (online, last seen),
+  pets (name, photo, the name in `cat` events when there is exactly one pet).
 - Event retention (`EVENT_RETENTION_DAYS`, default 7): host-tested, and run in Docker with PostgreSQL.
-- Camera status (online, last seen): Backend and ingest run in Docker with PostgreSQL and the simulator; the Frontend part
-  is host-tested, not yet checked in a browser.
-- Cat detection (`cat` events, RF-DETR Nano): run in Docker with two videos of cats played by the simulator. Never tried
-  on a home camera. The Frontend label is host-tested only.
+- Cat detection (`cat` events, RF-DETR Nano): run in Docker with videos of cats played by the simulator, one of them of
+  the owner's cat. Never tried on a home camera.
 - Missing: recognizing which cat it is, users, WebSocket updates, device
   registration/command channel, firmware camera driver and networking.
 
