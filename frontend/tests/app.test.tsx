@@ -26,14 +26,6 @@ describe("navigation", () => {
     }
     await screen.findByText("Add your first camera");
   });
-
-  it("marks sections that have no Backend yet", async () => {
-    mockFetch({ ...health, "GET /api/v1/cameras": () => json([]) });
-    renderApp("/analytics");
-    expect(
-      await screen.findByRole("heading", { name: "Not available yet" }),
-    ).toBeInTheDocument();
-  });
 });
 
 describe("dashboard", () => {

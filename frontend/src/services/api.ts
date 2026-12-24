@@ -1,6 +1,7 @@
 import type { Camera, CameraRegistered, NewCamera } from "../types/camera";
 import type { CameraEvent, EventPage, EventQuery } from "../types/event";
 import type { Pet } from "../types/pet";
+import type { EventStats, StatsQuery } from "../types/stats";
 import { getAdminToken } from "./auth";
 import { API_BASE } from "./config";
 
@@ -65,6 +66,12 @@ export function listEvents({ cameraId, limit, cursor }: EventQuery = {}) {
   if (cursor) query.set("cursor", cursor);
   const suffix = query.size > 0 ? `?${query}` : "";
   return request<EventPage>(`/events${suffix}`);
+}
+
+export function getEventStats({ days, timezone, cameraId }: StatsQuery) {
+  const query = new URLSearchParams({ days: String(days), tz: timezone });
+  if (cameraId) query.set("camera_id", cameraId);
+  return request<EventStats>(`/events/stats?${query}`);
 }
 
 export async function getEventSnapshot(

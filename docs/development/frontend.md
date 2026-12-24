@@ -41,9 +41,7 @@ npm run build
 | Settings | works: admin token, register and delete cameras, camera status, token shown once |
 | Pets | works: add, rename and delete pets, one photo each. With exactly one pet, `cat` events show its name |
 | Notifications | works: motion and cat events with snapshots, camera filter (`?camera=<id>`), "Load more", manual refresh |
-| Analytics | placeholder: needs a statistics endpoint |
-
-Placeholders use `src/components/NotImplemented.tsx`. Delete it from a page when the feature is built.
+| Analytics | works: cat or motion events per day and per hour for 7, 30 or 90 days, camera filter |
 
 ## Known limits
 
