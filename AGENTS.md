@@ -32,7 +32,8 @@ Update when it changes. Always say which level a claim has: built, host-tested, 
   AI worker (motion only).
 - Firmware: host-tested logic and a successful ESP32-S3 build. Nothing is verified on hardware, there is no board yet.
 - Events in the Frontend: host-tested, and checked in a browser against the Backend with SQLite, not yet in Docker.
-- Missing: pet detection, users, camera status, WebSocket updates, event retention, device
+- Event retention (`EVENT_RETENTION_DAYS`, default 7): host-tested, and run in Docker with PostgreSQL.
+- Missing: pet detection, users, camera status, WebSocket updates, device
   registration/command channel, firmware camera driver and networking.
 
 ## Security

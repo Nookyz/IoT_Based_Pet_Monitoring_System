@@ -28,7 +28,7 @@ later step and will plug into the same event pipeline.
 - **A camera without a stream** (registered but not connected) is retried with a growing delay, 1 s up to 30 s. Only the
   first failure of a series is logged as a warning.
 - **The pause between events is kept across reconnects**, and it is lost when the worker restarts.
-- Nothing deletes old events or snapshots yet.
+- The Backend deletes events older than `EVENT_RETENTION_DAYS` (7 by default) with their snapshots.
 
 ## Settings
 

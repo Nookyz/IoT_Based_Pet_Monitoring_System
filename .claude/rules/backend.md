@@ -14,5 +14,7 @@ FastAPI, Pydantic, SQLAlchemy 2, Alembic, PostgreSQL 16. Contract: `docs/api/bac
 - `POST /internal/events` checks the 1 MiB snapshot limit only after the upload is received, so it must never be
   reachable from outside the Docker network.
 - Snapshots live in the `snapshots` volume (`SNAPSHOTS_DIR`) and are served only with the admin token. Deleting a camera
-  deletes its events and snapshots; nothing else deletes them yet.
-- Tests use SQLite. Pagination and time filters have never been checked on PostgreSQL.
+  deletes its events and snapshots.
+- `app/services/retention_service.py` deletes events older than `EVENT_RETENTION_DAYS` (default 7, 0 = never) with their
+  snapshots, at start and hourly, in a thread of the Backend. Tests turn it off in `conftest.py`.
+- Tests use SQLite. The camera, event, pagination and retention tests were also run once by hand on PostgreSQL 16.

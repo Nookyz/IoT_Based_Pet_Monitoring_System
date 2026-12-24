@@ -127,6 +127,11 @@ Order: `occurred_at` descending, then `id` descending. Response:
 
 In a query string `+` means a space, so a timezone offset such as `+02:00` has to be sent as `%2B02:00`.
 
+### Retention
+
+Events whose `occurred_at` is older than `EVENT_RETENTION_DAYS` (default 7, `0` keeps them forever) are deleted together
+with their snapshots, when the Backend starts and then once an hour. A deleted event answers `404`.
+
 ### Snapshots in the browser
 
 `GET /events/{id}/snapshot` requires the `Authorization` header, and an `<img src>` tag cannot send it. The frontend has
@@ -136,5 +141,4 @@ The snapshot response has `Cache-Control: private, max-age=86400`: a snapshot ne
 
 ## Not implemented yet
 
-Camera status and telemetry, WebSocket updates, user accounts, token rotation, automatic deletion of old events
-(retention).
+Camera status and telemetry, WebSocket updates, user accounts, token rotation.
