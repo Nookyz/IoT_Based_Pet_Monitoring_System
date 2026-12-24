@@ -7,6 +7,8 @@ export interface Camera {
   id: string;
   name: string;
   created_at: string;
+  last_seen_at: string | null; // null: never connected
+  online: boolean;
   stream: StreamInfo;
 }
 

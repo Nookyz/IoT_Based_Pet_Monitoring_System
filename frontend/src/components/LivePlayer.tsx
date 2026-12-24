@@ -1,3 +1,4 @@
+import { CameraStatus } from "../features/cameras/CameraStatus";
 import type { Camera } from "../types/camera";
 
 export function LivePlayer({ camera }: { camera: Camera }) {
@@ -17,6 +18,7 @@ export function LivePlayer({ camera }: { camera: Camera }) {
           {camera.name}
         </figcaption>
       </figure>
+      <CameraStatus camera={camera} />
       <p className="muted small">
         The picture appears when the camera sends video.{" "}
         <a href={url} target="_blank" rel="noreferrer">

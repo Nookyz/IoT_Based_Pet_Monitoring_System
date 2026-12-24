@@ -12,6 +12,14 @@ export function DashboardPage() {
   const health = useBackendHealth();
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
+  const onlineCount = cameras.filter((camera) => camera.online).length;
+  const cameraText =
+    status !== "ready" || error
+      ? "—"
+      : cameras.length === 0
+        ? "None"
+        : `${onlineCount} of ${cameras.length} online`;
+
   const serverState =
     health === "ok" ? "ok" : health === "down" ? "bad" : "idle";
   const serverText =
@@ -65,7 +73,7 @@ export function DashboardPage() {
               </li>
               <li>
                 <span>Cameras</span>
-                <span>{status === "ready" ? cameras.length : "—"}</span>
+                <span>{cameraText}</span>
               </li>
               <li>
                 <span>Pet detection</span>

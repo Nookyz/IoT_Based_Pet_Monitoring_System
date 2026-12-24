@@ -9,6 +9,8 @@ export function makeCamera(id: string, name: string): Camera {
     id,
     name,
     created_at: "2026-12-18T20:00:00Z",
+    last_seen_at: null,
+    online: false,
     stream: {
       webrtc_url: `http://localhost:8889/${id}`,
       rtsp_url: `rtsp://mediamtx:8554/${id}`,
