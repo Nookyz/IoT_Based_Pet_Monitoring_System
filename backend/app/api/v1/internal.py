@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Annotated
 
@@ -9,6 +9,7 @@ from app.api.deps import SettingsDep, require_internal
 from app.db.session import get_db
 from app.schemas.camera import (
     CAMERA_ID_PATTERN,
+    CamerasSeen,
     DeviceAuthRequest,
     DeviceAuthResponse,
     InternalCameraRead,
@@ -33,6 +34,12 @@ def device_auth(body: DeviceAuthRequest, db: Annotated[Session, Depends(get_db)]
 def list_cameras(db: Annotated[Session, Depends(get_db)], settings: SettingsDep) -> list[InternalCameraRead]:
     """Cameras the AI worker should watch: the id and the in-network RTSP address, nothing else."""
     return [InternalCameraRead(id=camera.id, rtsp_url=build_stream_info(camera.id, settings).rtsp_url) for camera in camera_service.list_cameras(db)]
+
+
+@router.post("/cameras/seen", status_code=status.HTTP_204_NO_CONTENT)
+def cameras_seen(body: CamerasSeen, db: Annotated[Session, Depends(get_db)]) -> None:
+    """Ingest reports which cameras are sending video. The camera status is derived from it."""
+    camera_service.mark_seen(db, body.camera_ids, datetime.now(UTC))
 
 
 @router.post("/events", response_model=EventRead, status_code=status.HTTP_201_CREATED)

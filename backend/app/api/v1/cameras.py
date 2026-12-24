@@ -1,3 +1,4 @@
+from datetime import UTC, datetime
 from pathlib import Path as FilePath
 from typing import Annotated
 
@@ -5,6 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Path, Response, status
 from sqlalchemy.orm import Session
 
 from app.api.deps import SettingsDep, require_admin
+from app.core.timeutil import as_utc
 from app.db.session import get_db
 from app.models.camera import Camera
 from app.schemas.camera import (
@@ -27,6 +29,8 @@ def _to_read(camera: Camera, settings: SettingsDep) -> CameraRead:
         id=camera.id,
         name=camera.name,
         created_at=camera.created_at,
+        last_seen_at=as_utc(camera.last_seen_at) if camera.last_seen_at is not None else None,
+        online=camera_service.is_online(camera.last_seen_at, datetime.now(UTC)),
         stream=build_stream_info(camera.id, settings),
     )
 

@@ -25,6 +25,7 @@ Timestamps are UTC, ISO 8601 with a `Z` suffix (`2026-12-19T10:15:30Z`). A times
 | DELETE | `/cameras/{id}` | admin | `204`, the camera token stops working, its events and snapshots are deleted |
 | POST | `/internal/device-auth` | internal | `200 {"camera_id": ...}` or `401` |
 | GET | `/internal/cameras` | internal | cameras for the AI worker, see below |
+| POST | `/internal/cameras/seen` | internal | `204`, see [Camera status](#camera-status) |
 | POST | `/internal/events` | internal | `201`, the created event. See [Events](#events) |
 | GET | `/events` | admin | page of events, newest first |
 | GET | `/events/{id}` | admin | one event, `404` if missing |
@@ -39,6 +40,8 @@ Camera response:
   "id": "sim-01",
   "name": "Simulator",
   "created_at": "2026-12-18T20:09:51Z",
+  "last_seen_at": "2026-12-24T10:00:00Z",
+  "online": true,
   "stream": {
     "webrtc_url": "http://localhost:8889/sim-01",
     "rtsp_url": "rtsp://mediamtx:8554/sim-01"
@@ -54,6 +57,21 @@ first, with nothing but the id and the in-network RTSP address:
 ```json
 [{"id": "sim-01", "rtsp_url": "rtsp://mediamtx:8554/sim-01"}]
 ```
+
+### Camera status
+
+- `last_seen_at`: when ingest last reported video from the camera, by the Backend clock. `null` if it never sent any.
+- `online`: `last_seen_at` is at most 30 seconds old. It is computed for every response.
+
+Every 10 seconds ingest calls `POST /internal/cameras/seen` with the cameras that sent at least one valid frame since the
+previous report, at most 1000 ids. It sends nothing if there were none. Ids that are not registered are ignored.
+
+```json
+{"camera_ids": ["sim-01"]}
+```
+
+A camera that stops is shown as offline after up to about 40 seconds. Reasons:
+`docs/architecture/decisions/0001-camera-status.md`.
 
 ## Events
 
@@ -141,4 +159,4 @@ The snapshot response has `Cache-Control: private, max-age=86400`: a snapshot ne
 
 ## Not implemented yet
 
-Camera status and telemetry, WebSocket updates, user accounts, token rotation.
+Camera telemetry, WebSocket updates, user accounts, token rotation.

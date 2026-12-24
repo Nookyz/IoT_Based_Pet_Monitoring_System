@@ -14,3 +14,5 @@ class Camera(Base):
     name: Mapped[str] = mapped_column(String(100))
     token_hash: Mapped[str] = mapped_column(String(64))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    # When ingest last reported a frame from this camera, by the Backend clock. None: never.
+    last_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
