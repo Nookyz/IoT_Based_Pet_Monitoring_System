@@ -1,5 +1,6 @@
 import type { CameraEvent } from "../../types/event";
-import { eventLabel, formatEventTime } from "../../utils/eventFormat";
+import { formatEventTime } from "../../utils/eventFormat";
+import { usePets } from "../pets/PetsContext";
 import { EventSnapshot } from "./EventSnapshot";
 
 interface Props {
@@ -8,7 +9,8 @@ interface Props {
 }
 
 export function EventCard({ event, cameraName }: Props) {
-  const label = eventLabel(event.type);
+  const { eventTitle } = usePets();
+  const label = eventTitle(event.type);
   const time = formatEventTime(event.occurred_at);
   return (
     <li className="event">

@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
-import { eventLabel, formatEventTime } from "../../utils/eventFormat";
+import { formatEventTime } from "../../utils/eventFormat";
 import { useCameras } from "../cameras/CamerasContext";
+import { usePets } from "../pets/PetsContext";
 import { useEvents } from "./useEvents";
 
 const RECENT_COUNT = 5;
@@ -8,6 +9,7 @@ const POLL_MS = 30_000;
 
 export function RecentEvents() {
   const { cameraName } = useCameras();
+  const { eventTitle } = usePets();
   const { status, events } = useEvents({
     pageSize: RECENT_COUNT,
     pollMs: POLL_MS,
@@ -28,7 +30,7 @@ export function RecentEvents() {
         {events.map((event) => (
           <li key={event.id}>
             <span>
-              <strong>{eventLabel(event.type)}</strong> ·{" "}
+              <strong>{eventTitle(event.type)}</strong> ·{" "}
               {cameraName(event.camera_id)}
               <br />
               <time className="muted small" dateTime={event.occurred_at}>

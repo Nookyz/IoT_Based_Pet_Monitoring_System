@@ -39,7 +39,7 @@ npm run build
 | Dashboard | works: live video, camera switcher, the 5 latest events (updated every 30 s), server state, how many cameras are online |
 | Monitoring | works: live video and status of the selected camera (`?camera=<id>`) |
 | Settings | works: admin token, register and delete cameras, camera status, token shown once |
-| Pets | placeholder: needs a pets API and table |
+| Pets | works: add, rename and delete pets, one photo each. With exactly one pet, `cat` events show its name |
 | Notifications | works: motion and cat events with snapshots, camera filter (`?camera=<id>`), "Load more", manual refresh |
 | Analytics | placeholder: needs a statistics endpoint |
 

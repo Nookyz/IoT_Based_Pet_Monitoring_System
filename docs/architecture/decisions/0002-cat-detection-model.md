@@ -52,5 +52,5 @@ AGPL-3.0 or needs a paid license. It was not measured.
 ## Recognizing one's own cat
 
 This is a separate, later step: the detector finds a cat and cuts it out, then a second small model compares the cut-out
-with photos of known cats. The detector does not have to be trained again. There is one cat at home, so a name in the
-settings may be enough.
+with photos of known cats. The detector does not have to be trained again. Until then the
+frontend shows the name of the pet in `cat` events when exactly one pet is registered.

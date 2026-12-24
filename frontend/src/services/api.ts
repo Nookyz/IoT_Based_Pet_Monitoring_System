@@ -1,5 +1,6 @@
 import type { Camera, CameraRegistered, NewCamera } from "../types/camera";
 import type { CameraEvent, EventPage, EventQuery } from "../types/event";
+import type { Pet } from "../types/pet";
 import { getAdminToken } from "./auth";
 import { API_BASE } from "./config";
 
@@ -17,7 +18,9 @@ async function send(path: string, init: RequestInit = {}): Promise<Response> {
   const headers = new Headers(init.headers);
   const token = getAdminToken();
   if (token) headers.set("Authorization", `Bearer ${token}`);
-  if (init.body) headers.set("Content-Type", "application/json");
+  // For a form the browser sets the type itself, with the boundary.
+  if (typeof init.body === "string")
+    headers.set("Content-Type", "application/json");
 
   let response: Response;
   try {
@@ -69,5 +72,28 @@ export async function getEventSnapshot(
   signal?: AbortSignal,
 ): Promise<Blob> {
   const response = await send(`/events/${id}/snapshot`, { signal });
+  return response.blob();
+}
+
+export const listPets = () => request<Pet[]>("/pets");
+export const createPet = (name: string) =>
+  request<Pet>("/pets", { method: "POST", body: JSON.stringify({ name }) });
+export const renamePet = (id: Pet["id"], name: string) =>
+  request<Pet>(`/pets/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify({ name }),
+  });
+export const deletePet = (id: Pet["id"]) =>
+  request<void>(`/pets/${id}`, { method: "DELETE" });
+export function setPetPhoto(id: Pet["id"], photo: Blob) {
+  const body = new FormData();
+  body.set("photo", photo, "photo.jpg");
+  return request<Pet>(`/pets/${id}/photo`, { method: "PUT", body });
+}
+export async function getPetPhoto(
+  id: Pet["id"],
+  signal?: AbortSignal,
+): Promise<Blob> {
+  const response = await send(`/pets/${id}/photo`, { signal });
   return response.blob();
 }
