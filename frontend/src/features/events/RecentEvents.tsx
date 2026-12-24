@@ -18,7 +18,9 @@ export function RecentEvents() {
   if (status === "error")
     return <p className="muted">Recent events could not be loaded.</p>;
   if (events.length === 0)
-    return <p className="muted">No events yet. Motion will appear here.</p>;
+    return (
+      <p className="muted">No events yet. Motion and cats will appear here.</p>
+    );
 
   return (
     <>

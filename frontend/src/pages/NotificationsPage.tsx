@@ -21,7 +21,7 @@ export function NotificationsPage() {
     <>
       <PageHeader
         title="Notifications"
-        description="Motion seen by your cameras, newest first."
+        description="Motion and cats seen by your cameras, newest first."
       />
       <div className="toolbar">
         {cameras.length > 1 || cameraId ? (
@@ -64,8 +64,8 @@ export function NotificationsPage() {
           <h2>No events yet</h2>
           <p>
             {cameraId
-              ? "This camera has not reported any motion."
-              : "When a camera sees motion, it will be listed here with a snapshot."}
+              ? "This camera has not reported anything yet."
+              : "When a camera sees motion or a cat, it will be listed here with a snapshot."}
           </p>
         </div>
       ) : null}

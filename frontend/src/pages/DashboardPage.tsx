@@ -75,10 +75,6 @@ export function DashboardPage() {
                 <span>Cameras</span>
                 <span>{cameraText}</span>
               </li>
-              <li>
-                <span>Pet detection</span>
-                <span className="status idle">Not running</span>
-              </li>
             </ul>
           </section>
         </div>

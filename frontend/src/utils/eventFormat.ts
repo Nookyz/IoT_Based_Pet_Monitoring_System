@@ -7,6 +7,9 @@ const TIME_FORMAT = new Intl.DateTimeFormat("en-GB", {
 export const formatEventTime = (iso: string) =>
   TIME_FORMAT.format(new Date(iso));
 
-const TYPE_LABELS: Record<string, string> = { motion: "Motion" };
+const TYPE_LABELS: Record<string, string> = {
+  motion: "Motion",
+  cat: "Cat",
+};
 
 export const eventLabel = (type: string) => TYPE_LABELS[type] ?? type;

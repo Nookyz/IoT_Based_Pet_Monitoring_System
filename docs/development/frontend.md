@@ -40,7 +40,7 @@ npm run build
 | Monitoring | works: live video and status of the selected camera (`?camera=<id>`) |
 | Settings | works: admin token, register and delete cameras, camera status, token shown once |
 | Pets | placeholder: needs a pets API and table |
-| Notifications | works: motion events with snapshots, camera filter (`?camera=<id>`), "Load more", manual refresh |
+| Notifications | works: motion and cat events with snapshots, camera filter (`?camera=<id>`), "Load more", manual refresh |
 | Analytics | placeholder: needs a statistics endpoint |
 
 Placeholders use `src/components/NotImplemented.tsx`. Delete it from a page when the feature is built.

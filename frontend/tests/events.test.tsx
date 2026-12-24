@@ -50,6 +50,16 @@ const cards = async () =>
   );
 
 describe("notifications", () => {
+  it("names cat events", async () => {
+    mockFetch({
+      ...cameras,
+      [LIST]: () => page([{ ...makeEvent(1), type: "cat" }]),
+    });
+    renderApp("/notifications");
+
+    expect((await cards())[0]).toHaveTextContent("Cat");
+  });
+
   it("lists events with camera name, local time and an authorized snapshot", async () => {
     setAdminToken("secret-token");
     const calls = mockFetch({
