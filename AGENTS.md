@@ -20,7 +20,9 @@ built, tested on the host, or verified on hardware.
   camera deletes its events and snapshots. Tests run on the host with SQLite. Migration 0002, event creation,
   snapshot storage, listing of one event, snapshot download and the cleanup on camera deletion were also
   checked by hand in Docker with PostgreSQL; pagination and the time filters are tested on SQLite only.
-  Camera status, users, WebSocket and automatic deletion of old events do not exist yet.
+  `GET /api/v1/internal/cameras` gives the AI worker the camera list (host tests, and checked by hand in Docker,
+  including that Nginx blocks it). Camera status, users, WebSocket and automatic deletion of old events do not
+  exist yet.
 - Frontend: React app, mobile first, runs in Docker (confirmed by the maintainer). Dashboard, Monitoring and
   Settings work; Pets, Notifications and Analytics are marked placeholders (17 tests). It does not show
   events yet.
@@ -28,7 +30,11 @@ built, tested on the host, or verified on hardware.
   (22 host tests pass, the ESP32-S3 build succeeds). Not written yet: OV5640 driver, WebSocket sender,
   Wi-Fi, NVS, OTA.
 - Nothing is verified on hardware: the board is not available yet.
-- AI worker is not implemented.
+- AI worker (Python, `ai-worker/`): reads the RTSP stream of every camera the Backend lists, detects motion against
+  a slowly adapting background and creates a `motion` event with a JPEG snapshot. Tested on the host with pytest and
+  run by the maintainer in Docker with the simulator in `motion` mode (events with snapshots reach the Backend).
+  Not tried on a real camera, so the default thresholds are untuned. It reports motion, not pets: pet detection does
+  not exist yet. Details: `docs/development/ai-worker.md`.
 
 ## 3. Architecture
 
@@ -40,8 +46,8 @@ ESP32-S3 --JPEG/WebSocket--> ingest --H.264/RTSP--> MediaMTX --WebRTC--> Fronten
                                PostgreSQL ;  Backend --REST--> Frontend
 ```
 
-Implemented: the video path, Backend (cameras, device auth) and Frontend.
-Planned: the registration/command channel, events, AI worker, WebSocket updates to the Frontend.
+Implemented: the video path, Backend (cameras, device auth, events), Frontend and the AI worker (motion only).
+Planned: the registration/command channel, pet detection, WebSocket updates to the Frontend.
 
 | Component | Responsibility | Stack |
 |---|---|---|
@@ -69,6 +75,7 @@ Rules:
 ```text
 AGENTS.md  README.md  .env.example  docker-compose.yml  .clang-format  .editorconfig
 backend/{app,migrations,tests}
+ai-worker/{app,tests}
 frontend/{src,tests}
 ingest/{app,tools}
 infrastructure/mediamtx/
@@ -78,7 +85,7 @@ firmware/src/{app,camera,common,streaming,system,utils}, src/main.cpp
 firmware/test/{test_native,test_mock_camera,test_reconnect_policy,test_stream_session}
 ```
 
-`ai-worker/` and `docs/hardware/` do not exist yet. Create directories only when the
+`docs/hardware/` does not exist yet. Create directories only when the
 functionality is implemented. Inspect the existing tree before adding files; do not
 duplicate modules.
 
@@ -133,7 +140,9 @@ resolution before fixing a profile.
 - Python: PEP 8, type hints, pytest, Ruff (`line-length = 120`).
 - Backend: thin routes, logic in services, database access separate, `/api/v1/`.
 - AI worker: keep ingestion, preprocessing, detection, tracking and events in separate
-  modules. Benchmark before claiming real-time performance.
+  modules. Benchmark before claiming real-time performance. Pure logic (detector, settings, cooldown) does no I/O
+  and takes time as a parameter, so tests need no sleeping. Every setting is an environment variable that is
+  validated at start, see `docs/development/ai-worker.md`.
 - Frontend: TypeScript strict. All HTTP calls live in `src/services/api.ts`, the API address in
   `src/services/config.ts`. Handle loading, error and empty states. No global state libraries.
   Mobile first. Fonts come from npm, no CDN.
@@ -152,6 +161,8 @@ resolution before fixing a profile.
   limit after the upload is received, so it must never be reachable from outside the Docker network.
 - Event snapshots are stored in the `snapshots` Docker volume (`SNAPSHOTS_DIR`, `/data/snapshots`) and
   served only with the admin token. Nothing deletes old events or snapshots automatically yet.
+- The AI worker runs as `nobody`, publishes no ports and gets only `INTERNAL_TOKEN`, never `ADMIN_TOKEN` or the
+  database password.
 - The current setup is for local development only: no TLS, the admin token is kept in the browser's
   localStorage, MediaMTX has no authentication (its ports are published on 127.0.0.1 only), stream URLs are built
   from `STREAM_PUBLIC_BASE` (`localhost`). Fix this before any access from outside the LAN.
@@ -168,18 +179,21 @@ resolution before fixing a profile.
 
 ## 9. Commands
 
-Run from the repository root in PowerShell. Setup details: `docs/development/local-setup.md`
-and `docs/development/frontend.md`.
+Run from the repository root in PowerShell. Setup details: `docs/development/local-setup.md`,
+`docs/development/frontend.md` and `docs/development/ai-worker.md`.
 
 ```powershell
 docker compose up -d --build postgres backend mediamtx ingest frontend
 docker compose --profile sim up -d --build camera-sim
+docker compose up -d --build ai-worker
 pio test -d firmware -e native
 pio run -d firmware -e esp32-s3
 ```
 
 `camera-sim` needs `SIM_CAMERA_TOKEN` in `.env`: register the camera `sim-01` first.
 Backend checks (in `backend`): `pytest`, `ruff check .`.
+AI worker checks (in `ai-worker`, own virtual environment): `pytest`, `ruff check .`.
+For motion events without a camera put `SIM_PATTERN=motion` in `.env` before starting `camera-sim`.
 Frontend checks (in `frontend`): `npm test`, `npm run typecheck`, `npm run build`.
 
 - Frontend (Docker): http://localhost:8080, dev server: http://localhost:5173
