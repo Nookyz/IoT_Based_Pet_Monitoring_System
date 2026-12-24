@@ -39,6 +39,10 @@ Update when it changes. Always say which level a claim has: built, host-tested, 
   the owner's cat. Never tried on a home camera.
 - Missing: recognizing which cat it is, users, WebSocket updates, device
   registration/command channel, firmware camera driver and networking.
+- Planned, in this order, only after the system was checked with a real camera:
+  1. Access from outside the home through Tailscale. Everything keeps running on the home computer, nothing is opened to
+     the internet. Stream URLs must stop pointing to `localhost`.
+  2. Telegram notifications with a snapshot when a cat is seen.
 
 ## Security
 
