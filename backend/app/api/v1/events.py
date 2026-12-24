@@ -1,6 +1,7 @@
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path as FilePath
 from typing import Annotated
+from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, status
 from fastapi.responses import FileResponse
@@ -9,7 +10,8 @@ from sqlalchemy.orm import Session
 from app.api.deps import SettingsDep, require_admin
 from app.db.session import get_db
 from app.schemas.event import EventPage, EventRead, EventType
-from app.services import event_service
+from app.schemas.stats import DayCounts, EventCounts, EventStats
+from app.services import event_service, stats_service
 
 router = APIRouter(prefix="/events", tags=["events"], dependencies=[Depends(require_admin)])
 
@@ -49,6 +51,30 @@ def list_events(
     except event_service.InvalidCursorError:
         raise HTTPException(422, "Invalid cursor") from None
     return EventPage(items=[EventRead.from_event(event) for event in events], next_cursor=next_cursor)
+
+
+def _zone(tz: Annotated[str, Query(min_length=1, max_length=64)] = "UTC") -> ZoneInfo:
+    try:
+        return ZoneInfo(tz)
+    except (KeyError, ValueError, OSError):  # Unknown name, a path outside the database, or a directory in it.
+        raise HTTPException(422, "Unknown timezone") from None
+
+
+@router.get("/stats", response_model=EventStats)
+def get_stats(
+    db: DbDep,
+    settings: SettingsDep,
+    zone: Annotated[ZoneInfo, Depends(_zone)],
+    camera_id: Annotated[str | None, Query(max_length=32)] = None,
+    days: Annotated[int, Query(ge=1, le=365)] = 7,
+) -> EventStats:
+    """Number of events per calendar day and per hour of the day, in the given timezone."""
+    by_day, by_hour = stats_service.count_events(db, camera_id=camera_id, days=days, zone=zone, now=datetime.now(UTC))
+    return EventStats(
+        days=[DayCounts(date=day, **counts) for day, counts in by_day.items()],
+        hours=[EventCounts(**counts) for counts in by_hour],
+        retention_days=settings.event_retention_days or None,
+    )
 
 
 @router.get("/{event_id}", response_model=EventRead)
