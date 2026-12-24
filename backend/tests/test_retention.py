@@ -1,13 +1,16 @@
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from threading import Event as StopSignal
+from threading import enumerate as list_threads
 
 import pytest
 from fastapi.testclient import TestClient
+from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
+from app.core.config import Settings, get_settings
 from app.db.session import get_db
-from app.main import app
+from app.main import app, create_app
 from app.services import retention_service
 from tests.conftest import ADMIN
 from tests.helpers import JPEG, post_event, register_camera, stored_files
@@ -148,3 +151,27 @@ def test_loop_uses_the_retention_period_and_survives_a_failure(client: TestClien
 
     assert "Event cleanup failed" in caplog.text
     assert len(remaining(client)) == 1
+
+
+def retention_threads() -> list[str]:
+    return [thread.name for thread in list_threads() if thread.name == "event-retention"]
+
+
+@pytest.mark.parametrize(("days", "expected"), [(0, 0), (7, 1)])
+def test_cleanup_runs_with_the_app_unless_disabled(monkeypatch: pytest.MonkeyPatch, days: int, expected: int) -> None:
+    settings = get_settings().model_copy(update={"event_retention_days": days})
+    monkeypatch.setattr("app.main.get_settings", lambda: settings)
+    monkeypatch.setattr("app.main.run_retention", lambda *args: args[-1].wait())
+
+    with TestClient(create_app()):
+        assert len(retention_threads()) == expected
+    assert retention_threads() == []
+
+
+def test_retention_setting_defaults_to_a_week_and_rejects_bad_values(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("EVENT_RETENTION_DAYS")
+    assert Settings().event_retention_days == 7
+    for value in ("-1", "abc", "100000"):
+        monkeypatch.setenv("EVENT_RETENTION_DAYS", value)
+        with pytest.raises(ValidationError):
+            Settings()

@@ -24,6 +24,7 @@ services:
       STREAM_PUBLIC_BASE: http://localhost:8889
       RTSP_INTERNAL_BASE: rtsp://mediamtx:8554
       SNAPSHOTS_DIR: /data/snapshots
+      EVENT_RETENTION_DAYS: ${EVENT_RETENTION_DAYS:-7}
     volumes:
       - snapshots:/data/snapshots
     ports:

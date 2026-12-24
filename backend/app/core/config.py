@@ -19,6 +19,8 @@ class Settings(BaseSettings):
     rtsp_internal_base: str = "rtsp://mediamtx:8554"
     # Directory for event snapshots. A Docker volume is mounted here in Compose.
     snapshots_dir: str = "/data/snapshots"
+    # Events older than this are deleted with their snapshots. 0 keeps them forever.
+    event_retention_days: int = Field(default=7, ge=0, le=3650)
     log_level: str = "INFO"
 
 
