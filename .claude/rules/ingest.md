@@ -12,5 +12,7 @@ Contract: `docs/architecture/device-protocol.md`; a change there also affects th
 
 - PEP 8, type hints.
 - Fail closed: if Backend device auth is unavailable, reject the camera.
+- Every 10 s report the cameras that sent frames to the Backend (`docs/architecture/decisions/0001-camera-status.md`). A
+  failed report must never affect video.
 - When the encoder is slow, drop the oldest frames; never let a queue grow.
 - There are no automated tests, linter config or CI job here. Check changes with the simulator and say so in the report.
