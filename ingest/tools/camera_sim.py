@@ -86,7 +86,9 @@ async def main() -> None:
     finally:
         if proc.returncode is None:
             proc.kill()
-        await proc.wait()
+        # Not wait(): it never returns while unread output is left in the pipe, and Docker
+        # restarts the simulator only when it exits.
+        await proc.communicate()
 
 
 if __name__ == "__main__":
