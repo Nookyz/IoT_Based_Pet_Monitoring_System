@@ -147,19 +147,48 @@ def test_loop_uses_the_retention_period_and_survives_a_failure(client: TestClien
             raise RuntimeError("database is down")
         return open_session()
 
-    retention_service.run_retention(flaky_session, snapshots_dir, 7, StopAfter(2))
+    retention_service.run_retention(flaky_session, snapshots_dir, 7, 0, StopAfter(2))
 
     assert "Event cleanup failed" in caplog.text
     assert len(remaining(client)) == 1
+
+
+def test_old_snapshots_are_deleted_but_their_events_stay(client: TestClient, snapshots_dir: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(retention_service, "BATCH_SIZE", 2)
+    register_camera(client)
+    for day in range(1, 6):
+        post_event(client, occurred_at=f"2026-12-{day:02d}T00:00:00Z", snapshot=JPEG)
+    post_event(client, occurred_at="2026-12-19T10:00:00Z", snapshot=JPEG)
+    post_event(client, occurred_at="2026-12-01T00:00:00Z")
+
+    with open_session() as db:
+        assert retention_service.delete_snapshots_before(db, snapshots_dir, CUTOFF) == 5
+
+    events = client.get("/api/v1/events", headers=ADMIN).json()["items"]
+    assert len(events) == 7
+    assert [event["occurred_at"] for event in events if event["snapshot_url"]] == ["2026-12-19T10:00:00Z"]
+    assert len(stored_files(snapshots_dir)) == 1
+
+
+def test_loop_uses_both_periods(client: TestClient, snapshots_dir: Path) -> None:
+    register_camera(client)
+    now = datetime.now(UTC)
+    for days in (1, 8, 91):
+        post_event(client, occurred_at=(now - timedelta(days=days)).isoformat(), snapshot=JPEG)
+
+    retention_service.run_retention(open_session, snapshots_dir, 90, 7, StopAfter(1))
+
+    assert len(remaining(client)) == 2
+    assert len(stored_files(snapshots_dir)) == 1
 
 
 def retention_threads() -> list[str]:
     return [thread.name for thread in list_threads() if thread.name == "event-retention"]
 
 
-@pytest.mark.parametrize(("days", "expected"), [(0, 0), (7, 1)])
-def test_cleanup_runs_with_the_app_unless_disabled(monkeypatch: pytest.MonkeyPatch, days: int, expected: int) -> None:
-    settings = get_settings().model_copy(update={"event_retention_days": days})
+@pytest.mark.parametrize(("event_days", "snapshot_days", "expected"), [(0, 0, 0), (7, 0, 1), (0, 7, 1)])
+def test_cleanup_runs_with_the_app_unless_disabled(monkeypatch: pytest.MonkeyPatch, event_days: int, snapshot_days: int, expected: int) -> None:
+    settings = get_settings().model_copy(update={"event_retention_days": event_days, "snapshot_retention_days": snapshot_days})
     monkeypatch.setattr("app.main.get_settings", lambda: settings)
     monkeypatch.setattr("app.main.run_retention", lambda *args: args[-1].wait())
 
@@ -168,10 +197,11 @@ def test_cleanup_runs_with_the_app_unless_disabled(monkeypatch: pytest.MonkeyPat
     assert retention_threads() == []
 
 
-def test_retention_setting_defaults_to_a_week_and_rejects_bad_values(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("EVENT_RETENTION_DAYS")
-    assert Settings().event_retention_days == 7
+@pytest.mark.parametrize(("name", "default"), [("EVENT_RETENTION_DAYS", 90), ("SNAPSHOT_RETENTION_DAYS", 7)])
+def test_retention_settings_have_defaults_and_reject_bad_values(monkeypatch: pytest.MonkeyPatch, name: str, default: int) -> None:
+    monkeypatch.delenv(name)
+    assert getattr(Settings(), name.lower()) == default
     for value in ("-1", "abc", "100000"):
-        monkeypatch.setenv("EVENT_RETENTION_DAYS", value)
+        monkeypatch.setenv(name, value)
         with pytest.raises(ValidationError):
             Settings()

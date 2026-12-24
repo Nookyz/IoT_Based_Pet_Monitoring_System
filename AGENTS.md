@@ -32,12 +32,17 @@ Update when it changes. Always say which level a claim has: built, host-tested, 
   AI worker (motion).
 - Firmware: host-tested logic and a successful ESP32-S3 build. Nothing is verified on hardware, there is no board yet.
 - Run in Docker with PostgreSQL and checked in a browser: events in the Frontend, camera status (online, last seen),
-  pets (name, photo, the name in `cat` events when there is exactly one pet).
-- Event retention (`EVENT_RETENTION_DAYS`, default 7): host-tested, and run in Docker with PostgreSQL.
+  pets (name, photo, the name in `cat` events when there is exactly one pet), Analytics.
+- Retention of events (`EVENT_RETENTION_DAYS`, default 90) and snapshots (`SNAPSHOT_RETENTION_DAYS`, default 7): run in
+  Docker with PostgreSQL.
 - Cat detection (`cat` events, RF-DETR Nano): run in Docker with videos of cats played by the simulator, one of them of
   the owner's cat. Never tried on a home camera.
 - Missing: recognizing which cat it is, users, WebSocket updates, device
   registration/command channel, firmware camera driver and networking.
+- Planned, in this order, only after the system was checked with a real camera:
+  1. Access from outside the home through Tailscale. Everything keeps running on the home computer, nothing is opened to
+     the internet. Stream URLs must stop pointing to `localhost`.
+  2. Telegram notifications with a snapshot when a cat is seen.
 
 ## Security
 

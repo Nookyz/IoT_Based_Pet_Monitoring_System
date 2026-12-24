@@ -28,6 +28,7 @@ Timestamps are UTC, ISO 8601 with a `Z` suffix (`2026-12-19T10:15:30Z`). A times
 | POST | `/internal/cameras/seen` | internal | `204`, see [Camera status](#camera-status) |
 | POST | `/internal/events` | internal | `201`, the created event. See [Events](#events) |
 | GET | `/events` | admin | page of events, newest first |
+| GET | `/events/stats` | admin | counts per day and per hour, see [Statistics](#statistics) |
 | GET | `/events/{id}` | admin | one event, `404` if missing |
 | GET | `/events/{id}/snapshot` | admin | `image/jpeg`, `404` if the event or its snapshot is missing |
 | GET | `/pets` | admin | list of pets, oldest first. See [Pets](#pets) |
@@ -158,8 +159,34 @@ In a query string `+` means a space, so a timezone offset such as `+02:00` has t
 
 ### Retention
 
-Events whose `occurred_at` is older than `EVENT_RETENTION_DAYS` (default 7, `0` keeps them forever) are deleted together
-with their snapshots, when the Backend starts and then once an hour. A deleted event answers `404`.
+Cleanup runs when the Backend starts and then once an hour, by `occurred_at`:
+
+- older than `EVENT_RETENTION_DAYS` (default 90, `0` keeps them forever): the event and its snapshot are deleted, the
+  event answers `404`;
+- older than `SNAPSHOT_RETENTION_DAYS` (default 7, `0` keeps them as long as the event): only the snapshot is deleted and
+  `snapshot_url` becomes `null`.
+
+### Statistics
+
+`GET /events/stats`, query parameters, all optional:
+
+| Parameter | Notes |
+|---|---|
+| `days` | 1..365, default 7. Calendar days, today is the last one |
+| `tz` | IANA timezone name, default `UTC`. An unknown name gives `422` |
+| `camera_id` | only events of this camera. An unknown id gives zeros, not `404` |
+
+```json
+{
+  "days": [{"date": "2026-12-25", "motion": 3, "cat": 5}],
+  "hours": [{"motion": 0, "cat": 1}],
+  "retention_days": 90
+}
+```
+
+- `days`: oldest first, days without events included. `hours`: 24 items, the hours of the day summed over the period.
+- `retention_days`: `EVENT_RETENTION_DAYS`, `null` if events are kept forever. Older days are empty because their events
+  were deleted.
 
 ### Snapshots in the browser
 

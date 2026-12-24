@@ -20,7 +20,9 @@ class Settings(BaseSettings):
     # Directory for event snapshots. A Docker volume is mounted here in Compose.
     snapshots_dir: str = "/data/snapshots"
     # Events older than this are deleted with their snapshots. 0 keeps them forever.
-    event_retention_days: int = Field(default=7, ge=0, le=3650)
+    event_retention_days: int = Field(default=90, ge=0, le=3650)
+    # Snapshots take most of the space, so they can go earlier than their events. 0 keeps them as long as the event.
+    snapshot_retention_days: int = Field(default=7, ge=0, le=3650)
     log_level: str = "INFO"
 
 
