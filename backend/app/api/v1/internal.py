@@ -15,7 +15,7 @@ from app.schemas.camera import (
     InternalCameraRead,
 )
 from app.schemas.event import EventRead, EventType
-from app.services import camera_service, event_service
+from app.services import camera_service, event_service, jpeg
 from app.services.stream_service import build_stream_info
 
 # For services inside the Docker network only. Do not publish through Nginx.
@@ -55,13 +55,13 @@ def create_event(
     if occurred_at.tzinfo is None:
         raise HTTPException(422, "occurred_at must include a timezone")
     # One byte more than the limit is enough to detect an oversized file.
-    data = snapshot.file.read(event_service.MAX_SNAPSHOT_BYTES + 1) if snapshot is not None else None
+    data = snapshot.file.read(jpeg.MAX_JPEG_BYTES + 1) if snapshot is not None else None
     try:
         event = event_service.create_event(db, Path(settings.snapshots_dir), camera_id, event_type, occurred_at, data)
     except event_service.UnknownCameraError:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Camera not found") from None
-    except event_service.SnapshotTooLargeError:
+    except jpeg.JpegTooLargeError:
         raise HTTPException(413, "Snapshot is larger than 1 MiB") from None
-    except event_service.InvalidSnapshotError:
+    except jpeg.NotJpegError:
         raise HTTPException(422, "Snapshot is not a JPEG") from None
     return EventRead.from_event(event)
