@@ -4,6 +4,7 @@ import { CameraViewer } from "../components/CameraViewer";
 import { ConnectionNotice } from "../components/ConnectionNotice";
 import { PageHeader } from "../components/PageHeader";
 import { useCameras } from "../features/cameras/CamerasContext";
+import { RecentEvents } from "../features/events/RecentEvents";
 import { useBackendHealth } from "../hooks/useBackendHealth";
 
 export function DashboardPage() {
@@ -53,10 +54,7 @@ export function DashboardPage() {
         <div className="side">
           <section>
             <h2>Recent activity</h2>
-            <p className="muted">
-              No events yet. Motion and pet alerts will appear here once
-              detection is running.
-            </p>
+            <RecentEvents />
           </section>
           <section>
             <h2>System</h2>

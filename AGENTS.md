@@ -31,7 +31,8 @@ Update when it changes. Always say which level a claim has: built, host-tested, 
 - Run in Docker: simulator -> ingest -> MediaMTX -> browser, Backend (cameras, device auth, events), Frontend,
   AI worker (motion only).
 - Firmware: host-tested logic and a successful ESP32-S3 build. Nothing is verified on hardware, there is no board yet.
-- Missing: events in the Frontend, pet detection, users, camera status, WebSocket updates, event retention, device
+- Events in the Frontend: host-tested, and checked in a browser against the Backend with SQLite, not yet in Docker.
+- Missing: pet detection, users, camera status, WebSocket updates, event retention, device
   registration/command channel, firmware camera driver and networking.
 
 ## Security

@@ -223,7 +223,8 @@ code {
   font-weight: 500;
   cursor: pointer;
 }
-.chip[aria-selected="true"] {
+.chip[aria-selected="true"],
+.chip[aria-pressed="true"] {
   border-color: var(--ink);
   background: var(--ink);
   color: #fff;
@@ -278,6 +279,48 @@ code {
 }
 .status.bad {
   --tone: var(--danger);
+}
+
+/* ---------- events ---------- */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.toolbar .chips {
+  margin-bottom: 0;
+}
+.events {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: 24px 20px;
+  margin: 0 0 24px;
+  padding: 0;
+  list-style: none;
+}
+.event {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  overflow-wrap: anywhere;
+}
+.snapshot {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 16px;
+  background: #0e151d;
+  color: var(--rail-ink);
+  font-size: 0.9rem;
+}
+.snapshot img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 
 /* ---------- empty, unavailable, errors ---------- */

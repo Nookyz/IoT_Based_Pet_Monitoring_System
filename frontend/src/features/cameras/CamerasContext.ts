@@ -6,6 +6,8 @@ export interface CamerasState {
   status: "loading" | "ready" | "error";
   cameras: Camera[];
   error: ApiError | null;
+  // Falls back to the id while the list is loading or the camera is unknown.
+  cameraName: (id: string) => string;
   reload: () => Promise<void>;
 }
 

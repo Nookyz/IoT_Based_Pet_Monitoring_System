@@ -1,4 +1,5 @@
 import type { Camera, CameraRegistered, NewCamera } from "../types/camera";
+import type { CameraEvent, EventPage, EventQuery } from "../types/event";
 import { getAdminToken } from "./auth";
 import { API_BASE } from "./config";
 
@@ -12,7 +13,7 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+async function send(path: string, init: RequestInit = {}): Promise<Response> {
   const headers = new Headers(init.headers);
   const token = getAdminToken();
   if (token) headers.set("Authorization", `Bearer ${token}`);
@@ -35,6 +36,11 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     }
     throw new ApiError(response.status, detail);
   }
+  return response;
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await send(path, init);
   if (response.status === 204) return undefined as T;
   return (await response.json()) as T;
 }
@@ -48,3 +54,20 @@ export const registerCamera = (camera: NewCamera) =>
   });
 export const deleteCamera = (id: string) =>
   request<void>(`/cameras/${encodeURIComponent(id)}`, { method: "DELETE" });
+
+export function listEvents({ cameraId, limit, cursor }: EventQuery = {}) {
+  const query = new URLSearchParams();
+  if (cameraId) query.set("camera_id", cameraId);
+  if (limit) query.set("limit", String(limit));
+  if (cursor) query.set("cursor", cursor);
+  const suffix = query.size > 0 ? `?${query}` : "";
+  return request<EventPage>(`/events${suffix}`);
+}
+
+export async function getEventSnapshot(
+  id: CameraEvent["id"],
+  signal?: AbortSignal,
+): Promise<Blob> {
+  const response = await send(`/events/${id}/snapshot`, { signal });
+  return response.blob();
+}

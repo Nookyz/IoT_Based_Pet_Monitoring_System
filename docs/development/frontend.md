@@ -36,12 +36,12 @@ npm run build
 
 | Section | State |
 |---|---|
-| Dashboard | works: live video, camera switcher, server and camera counts |
+| Dashboard | works: live video, camera switcher, the 5 latest events (updated every 30 s), server and camera counts |
 | Monitoring | works: live video of the selected camera (`?camera=<id>`) |
 | Settings | works: admin token, register and delete cameras, token shown once |
 | Pets | placeholder: needs a pets API and table |
-| Notifications | placeholder: needs the events API and motion detection |
-| Analytics | placeholder: needs stored events and a statistics endpoint |
+| Notifications | works: motion events with snapshots, camera filter (`?camera=<id>`), "Load more", manual refresh |
+| Analytics | placeholder: needs a statistics endpoint |
 
 Placeholders use `src/components/NotImplemented.tsx`. Delete it from a page when the feature is built.
 

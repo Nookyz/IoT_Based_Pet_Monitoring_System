@@ -7,7 +7,7 @@ export function AnalyticsPage() {
       <PageHeader title="Analytics" description="Activity over time." />
       <NotImplemented
         summary="Charts of activity by hour and by pet will be built from stored events."
-        waitingFor={["Stored events to count", "Backend: statistics endpoint"]}
+        waitingFor={["Backend: statistics endpoint"]}
       />
     </>
   );

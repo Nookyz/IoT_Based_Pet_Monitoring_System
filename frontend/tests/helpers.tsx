@@ -24,7 +24,9 @@ export interface FetchCall {
 }
 
 // Routes requests by "METHOD path"; anything else answers 404.
-export function mockFetch(routes: Record<string, () => Response>) {
+export function mockFetch(
+  routes: Record<string, () => Response | Promise<Response>>,
+) {
   const calls: FetchCall[] = [];
   vi.stubGlobal(
     "fetch",

@@ -38,7 +38,15 @@ export function CamerasProvider({ children }: { children: ReactNode }) {
     void reload();
   }, [reload]);
 
-  const value = useMemo(() => ({ ...state, reload }), [state, reload]);
+  const value = useMemo(
+    () => ({
+      ...state,
+      cameraName: (id: string) =>
+        state.cameras.find((camera) => camera.id === id)?.name ?? id,
+      reload,
+    }),
+    [state, reload],
+  );
   return (
     <CamerasContext.Provider value={value}>{children}</CamerasContext.Provider>
   );
