@@ -7,7 +7,7 @@ from app.core.timeutil import as_utc
 from app.models.event import Event
 
 # A new type is a contract change: update docs/api/backend-v1.md, the AI worker and the tests together.
-EventType = Literal["motion"]
+EventType = Literal["motion", "cat"]
 
 
 class EventRead(BaseModel):

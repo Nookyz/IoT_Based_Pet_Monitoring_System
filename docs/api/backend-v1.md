@@ -75,8 +75,13 @@ A camera that stops is shown as offline after up to about 40 seconds. Reasons:
 
 ## Events
 
-An event records that something was detected on a camera. The only type for now is `motion`. A new type is a contract
-change: this document, the Backend, the AI worker and the tests change together.
+An event records that something was detected on a camera. A new type is a contract change: this
+document, the Backend, the AI worker and the tests change together.
+
+| Type | Meaning |
+|---|---|
+| `motion` | something moved, and no cat was recognized |
+| `cat` | a cat was recognized while something moved. The snapshot is the frame it was recognized in |
 
 Event response:
 
@@ -102,7 +107,7 @@ Event response:
 | Field | Required | Notes |
 |---|---|---|
 | `camera_id` | yes | id of a registered camera |
-| `type` | yes | `motion` |
+| `type` | yes | `motion` or `cat` |
 | `occurred_at` | yes | timestamp with timezone |
 | `snapshot` | no | one JPEG file, up to 1 MiB |
 
