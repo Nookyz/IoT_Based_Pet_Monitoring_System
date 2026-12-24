@@ -38,14 +38,14 @@ def test_an_event_with_a_snapshot_is_sent_as_multipart() -> None:
         seen.append((request, request.read()))
         return httpx.Response(201, json={"id": 1})
 
-    make_client(handler).create_event("cam-a", WHEN, JPEG)
+    make_client(handler).create_event("cam-a", "cat", WHEN, JPEG)
 
     request, body = seen[0]
     assert request.method == "POST"
     assert request.url.path == "/api/v1/internal/events"
     assert request.headers["content-type"].startswith("multipart/form-data")
     assert b'name="camera_id"' in body and b"cam-a" in body
-    assert b'name="type"' in body and b"motion" in body
+    assert b'name="type"' in body and b"cat" in body
     assert b'name="occurred_at"' in body and b"2026-12-20T10:00:00+00:00" in body
     assert b'name="snapshot"' in body and b'filename="snapshot.jpg"' in body
     assert b"Content-Type: image/jpeg" in body
@@ -59,7 +59,7 @@ def test_an_event_without_a_snapshot_is_sent_as_a_form() -> None:
         seen.append((request, request.read()))
         return httpx.Response(201, json={"id": 1})
 
-    make_client(handler).create_event("cam-a", WHEN, None)
+    make_client(handler).create_event("cam-a", "motion", WHEN, None)
 
     request, body = seen[0]
     assert request.headers["content-type"].startswith("application/x-www-form-urlencoded")
@@ -78,7 +78,7 @@ def test_an_error_status_becomes_a_backend_error(status: int, retryable: bool) -
     client = make_client(lambda request: httpx.Response(status, json={"detail": "no"}))
 
     with pytest.raises(BackendError) as error:
-        client.create_event("cam-a", WHEN, None)
+        client.create_event("cam-a", "motion", WHEN, None)
 
     assert error.value.status_code == status
     assert error.value.retryable is retryable

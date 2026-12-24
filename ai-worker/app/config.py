@@ -78,6 +78,42 @@ class DetectorConfig:
         )
 
 
+@dataclass(frozen=True)
+class CatConfig:
+    # Off: the model is not loaded and only motion is reported.
+    enabled: bool = True
+    model_path: str = "/models/rfdetr_nano.onnx"
+    # Lowest score (0..1) that counts as a cat.
+    threshold: float = 0.5
+    # Pause between two looks for a cat while there is motion.
+    check_seconds: float = 0.5
+    # A motion event waits this long for a cat. If one is found, only the cat is reported.
+    wait_seconds: float = 2.0
+
+    def __post_init__(self) -> None:
+        if not 0 < self.threshold < 1:
+            raise ConfigError("CAT_THRESHOLD must be above 0 and below 1")
+        if not self.check_seconds > 0:
+            raise ConfigError("CAT_CHECK_SECONDS must be above 0")
+        if not 0 <= self.wait_seconds <= 60:
+            raise ConfigError("CAT_WAIT_SECONDS must be between 0 and 60")
+
+    @classmethod
+    def from_env(cls, env: Mapping[str, str]) -> "CatConfig":
+        """Build the settings from environment variables. An unset or empty variable keeps its default."""
+        defaults = cls()
+        switch = _read_text(env, "CAT_DETECTION", "on").lower()
+        if switch not in ("on", "off"):
+            raise ConfigError("CAT_DETECTION must be on or off")
+        return cls(
+            enabled=switch == "on",
+            model_path=_read_text(env, "CAT_MODEL_PATH", defaults.model_path),
+            threshold=_read_float(env, "CAT_THRESHOLD", defaults.threshold),
+            check_seconds=_read_float(env, "CAT_CHECK_SECONDS", defaults.check_seconds),
+            wait_seconds=_read_float(env, "CAT_WAIT_SECONDS", defaults.wait_seconds),
+        )
+
+
 _LOG_LEVELS = {"DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"}
 
 

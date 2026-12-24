@@ -2,7 +2,7 @@ from datetime import datetime
 
 import httpx
 
-from app.models import BackendError, CameraInfo
+from app.models import BackendError, CameraInfo, EventType
 
 _CAMERAS_PATH = "/api/v1/internal/cameras"
 _EVENTS_PATH = "/api/v1/internal/events"
@@ -35,11 +35,11 @@ class BackendClient:
         except (ValueError, KeyError, TypeError):
             raise BackendError(f"GET {_CAMERAS_PATH} returned an unexpected body") from None
 
-    def create_event(self, camera_id: str, occurred_at: datetime, snapshot: bytes | None) -> None:
-        """Create a motion event. `occurred_at` must be timezone aware."""
+    def create_event(self, camera_id: str, event_type: EventType, occurred_at: datetime, snapshot: bytes | None) -> None:
+        """Create an event. `occurred_at` must be timezone aware."""
         data = {
             "camera_id": camera_id,
-            "type": "motion",
+            "type": event_type,
             "occurred_at": occurred_at.isoformat(),
         }
         files = {"snapshot": ("snapshot.jpg", snapshot, "image/jpeg")} if snapshot is not None else None

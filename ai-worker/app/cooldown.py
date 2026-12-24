@@ -5,8 +5,14 @@ class Cooldown:
         self._seconds = seconds
         self._last: float | None = None
 
-    def allow(self, now: float) -> bool:
-        if self._last is not None and now - self._last < self._seconds:
-            return False
+    def ready(self, now: float) -> bool:
+        return self._last is None or now - self._last >= self._seconds
+
+    def start(self, now: float) -> None:
         self._last = now
+
+    def allow(self, now: float) -> bool:
+        if not self.ready(now):
+            return False
+        self.start(now)
         return True

@@ -5,7 +5,7 @@ import numpy as np
 from app.camera_worker import CameraWorker
 from app.config import DetectorConfig, WorkerConfig
 from app.frame_source import SourceError
-from app.models import CameraInfo, MotionEvent
+from app.models import CameraEvent, CameraInfo
 
 HEIGHT, WIDTH = 90, 160
 FRAME_SECONDS = 0.25  # slower than the 5 fps analysis, so every frame is analysed
@@ -58,10 +58,10 @@ class FakeSource:
 
 class FakeSender:
     def __init__(self, failures: int = 0) -> None:
-        self.events: list[MotionEvent] = []
+        self.events: list[CameraEvent] = []
         self.failures = failures
 
-    def submit(self, event: MotionEvent) -> bool:
+    def submit(self, event: CameraEvent) -> bool:
         if self.failures:
             self.failures -= 1
             raise RuntimeError("bug in the sender")
@@ -124,6 +124,7 @@ def test_motion_creates_one_event_with_a_snapshot() -> None:
     assert len(sender.events) == 1
     event = sender.events[0]
     assert event.camera_id == "cam-a"
+    assert event.type == "motion"
     assert event.occurred_at == NOW
     assert event.snapshot is not None and event.snapshot.startswith(b"\xff\xd8\xff")
     assert connections.sources[0].closed

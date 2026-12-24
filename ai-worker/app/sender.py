@@ -4,13 +4,13 @@ import threading
 from datetime import datetime
 from typing import Protocol
 
-from app.models import BackendError, MotionEvent
+from app.models import BackendError, CameraEvent, EventType
 
 logger = logging.getLogger(__name__)
 
 
 class EventClient(Protocol):
-    def create_event(self, camera_id: str, occurred_at: datetime, snapshot: bytes | None) -> None: ...
+    def create_event(self, camera_id: str, event_type: EventType, occurred_at: datetime, snapshot: bytes | None) -> None: ...
 
 
 class EventSender:
@@ -27,7 +27,7 @@ class EventSender:
         self._client = client
         self._retries = retries
         self._retry_delay = retry_delay_seconds
-        self._queue: queue.Queue[MotionEvent] = queue.Queue(maxsize=queue_size)
+        self._queue: queue.Queue[CameraEvent] = queue.Queue(maxsize=queue_size)
         self._stopping = threading.Event()
         # A daemon thread, so a Backend that hangs cannot keep the process from exiting.
         self._thread = threading.Thread(target=self._run, name="event-sender", daemon=True)
@@ -40,7 +40,7 @@ class EventSender:
         self._stopping.set()
         self._thread.join(timeout_seconds)
 
-    def submit(self, event: MotionEvent) -> bool:
+    def submit(self, event: CameraEvent) -> bool:
         try:
             self._queue.put_nowait(event)
         except queue.Full:
@@ -58,11 +58,11 @@ class EventSender:
                 continue
             self._deliver(event)
 
-    def _deliver(self, event: MotionEvent) -> None:
+    def _deliver(self, event: CameraEvent) -> None:
         attempts = 1 + self._retries
         for attempt in range(1, attempts + 1):
             try:
-                self._client.create_event(event.camera_id, event.occurred_at, event.snapshot)
+                self._client.create_event(event.camera_id, event.type, event.occurred_at, event.snapshot)
             except BackendError as exc:
                 if not exc.retryable or attempt == attempts:
                     logger.error("Dropped an event of camera %s: %s", event.camera_id, exc)
