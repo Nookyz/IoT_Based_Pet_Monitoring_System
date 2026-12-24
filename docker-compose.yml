@@ -108,6 +108,9 @@ services:
     environment:
       CAMERA_TOKEN: ${SIM_CAMERA_TOKEN:-}
       SIM_PATTERN: ${SIM_PATTERN:-testsrc2}
+      SIM_VIDEO: ${SIM_VIDEO:-}
+    volumes:
+      - ./sim-media:/media:ro
     depends_on:
       - ingest
     restart: unless-stopped
