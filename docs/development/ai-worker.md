@@ -35,7 +35,7 @@ is RF-DETR Nano, see `docs/architecture/decisions/0002-cat-detection-model.md`.
 - **A camera without a stream** (registered but not connected) is retried with a growing delay, 1 s up to 30 s. Only the
   first failure of a series is logged as a warning.
 - **The pause between events is kept across reconnects**, and it is lost when the worker restarts.
-- The Backend deletes events older than `EVENT_RETENTION_DAYS` (7 by default) with their snapshots.
+- The Backend deletes old events and snapshots, see "Retention" in `docs/api/backend-v1.md`.
 
 ## Settings
 

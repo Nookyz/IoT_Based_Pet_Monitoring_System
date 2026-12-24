@@ -21,13 +21,19 @@ _STOP_TIMEOUT_SECONDS = 5
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     """Run the event cleanup in a background thread while the application is up."""
     settings = get_settings()
-    if settings.event_retention_days == 0:
+    if settings.event_retention_days == 0 and settings.snapshot_retention_days == 0:
         yield
         return
     stop = StopSignal()
     thread = Thread(
         target=run_retention,
-        args=(lambda: Session(get_engine()), Path(settings.snapshots_dir), settings.event_retention_days, stop),
+        args=(
+            lambda: Session(get_engine()),
+            Path(settings.snapshots_dir),
+            settings.event_retention_days,
+            settings.snapshot_retention_days,
+            stop,
+        ),
         name="event-retention",
         daemon=True,
     )

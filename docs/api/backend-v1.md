@@ -158,8 +158,12 @@ In a query string `+` means a space, so a timezone offset such as `+02:00` has t
 
 ### Retention
 
-Events whose `occurred_at` is older than `EVENT_RETENTION_DAYS` (default 7, `0` keeps them forever) are deleted together
-with their snapshots, when the Backend starts and then once an hour. A deleted event answers `404`.
+Cleanup runs when the Backend starts and then once an hour, by `occurred_at`:
+
+- older than `EVENT_RETENTION_DAYS` (default 90, `0` keeps them forever): the event and its snapshot are deleted, the
+  event answers `404`;
+- older than `SNAPSHOT_RETENTION_DAYS` (default 7, `0` keeps them as long as the event): only the snapshot is deleted and
+  `snapshot_url` becomes `null`.
 
 ### Snapshots in the browser
 

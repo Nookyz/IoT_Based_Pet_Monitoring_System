@@ -15,6 +15,7 @@ FastAPI, Pydantic, SQLAlchemy 2, Alembic, PostgreSQL 16. Contract: `docs/api/bac
   reachable from outside the Docker network.
 - Snapshots live in the `snapshots` volume (`SNAPSHOTS_DIR`) and are served only with the admin token. Deleting a camera
   deletes its events and snapshots.
-- `app/services/retention_service.py` deletes events older than `EVENT_RETENTION_DAYS` (default 7, 0 = never) with their
-  snapshots, at start and hourly, in a thread of the Backend. Tests turn it off in `conftest.py`.
+- `app/services/retention_service.py` deletes events older than `EVENT_RETENTION_DAYS` (default 90) and snapshots
+  older than `SNAPSHOT_RETENTION_DAYS` (default 7) at start and hourly, 0 turns a period off. It runs in a
+  thread of the Backend. Tests turn it off in `conftest.py`.
 - Tests use SQLite. The camera, event, pagination and retention tests were also run once by hand on PostgreSQL 16.
