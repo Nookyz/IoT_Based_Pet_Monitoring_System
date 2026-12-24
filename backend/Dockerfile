@@ -10,4 +10,4 @@ COPY app app
 RUN mkdir -p /data/snapshots && chown nobody:nogroup /data/snapshots
 USER nobody
 # Applies migrations on start. Fine for a single instance; move to a separate job when scaling out.
-CMD ["sh", "-c", "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"]
+CMD ["sh", "-c", "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000"]
