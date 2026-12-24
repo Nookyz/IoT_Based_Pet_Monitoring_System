@@ -30,6 +30,12 @@ Timestamps are UTC, ISO 8601 with a `Z` suffix (`2026-12-19T10:15:30Z`). A times
 | GET | `/events` | admin | page of events, newest first |
 | GET | `/events/{id}` | admin | one event, `404` if missing |
 | GET | `/events/{id}/snapshot` | admin | `image/jpeg`, `404` if the event or its snapshot is missing |
+| GET | `/pets` | admin | list of pets, oldest first. See [Pets](#pets) |
+| POST | `/pets` | admin | `201`, the new pet |
+| PATCH | `/pets/{id}` | admin | the renamed pet |
+| DELETE | `/pets/{id}` | admin | `204`, its photo is deleted too |
+| PUT | `/pets/{id}/photo` | admin | the pet. `413` if the photo is too large, `422` if it is not a JPEG |
+| GET | `/pets/{id}/photo` | admin | `image/jpeg`, `404` if there is no photo |
 
 Camera body: `{"id": "<[a-z0-9_-]{1,32}>", "name": "<1..100 chars>"}`.
 
@@ -161,6 +167,25 @@ with their snapshots, when the Backend starts and then once an hour. A deleted e
 to fetch the snapshot with the header, turn the response into a blob and show it through an object URL.
 
 The snapshot response has `Cache-Control: private, max-age=86400`: a snapshot never changes.
+
+## Pets
+
+```json
+{
+  "id": 1,
+  "name": "Yuzik",
+  "created_at": "2026-12-25T10:00:00Z",
+  "photo_updated_at": "2026-12-25T10:01:00Z"
+}
+```
+
+- `POST` and `PATCH` take `{"name": "<1..50 chars>"}`. Names do not have to be unique.
+- `photo_updated_at` is `null` if there is no photo. It changes with every new photo.
+- `PUT /pets/{id}/photo` is `multipart/form-data` with one JPEG of up to 1 MiB in the field `photo`.
+- An unknown id gives `404`.
+
+Events are not linked to pets: the AI worker recognizes a cat, not which cat. The frontend shows the name of the pet
+instead of "Cat" when exactly one pet exists.
 
 ## Not implemented yet
 
