@@ -52,3 +52,10 @@ pytest
 ```
 
 Required keys for `.env.example`: `POSTGRES_PASSWORD`, `ADMIN_TOKEN`, `INTERNAL_TOKEN`, `SIM_CAMERA_TOKEN` (all empty).
+
+## 5. Pitfalls
+
+- Docker Compose prefers a variable already set in the shell over the same variable in `.env`. After editing `.env`, open
+  a new terminal and recreate the containers (`docker compose up -d --force-recreate <service>`).
+- Read a token from `.env` in PowerShell with `.Split('=', 2)[1]`, so a `=` inside the value is kept.
+- A shell variable such as `$admin` is empty in a new terminal window. Read it again before calling the API.
